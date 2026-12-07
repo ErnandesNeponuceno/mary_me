@@ -1,0 +1,464 @@
+/* ==========================================================
+   MARY ME - Estilo RPG clássico (janelas azuis, fonte pixel,
+   cursor em seta, bordas em dois tons)
+   ========================================================== */
+
+:root {
+    /* Janelas estilo RPG 16-bit */
+    --win-top: #2a3cc0;
+    --win-bot: #0c1458;
+    --win-border: #f2eedd;
+    --win-border-shade: #8f8fc4;
+    --win-inner: #5b6ce8;
+    --win-outline: #05061c;
+
+    /* Cores do tema */
+    --pink: #ff6f91;
+    --pink-dark: #c9184a;
+    --gold: #ffd166;
+    --gold-dark: #b8860b;
+    --text-light: #f8f4e6;
+    --text-dim: #b9c1ff;
+    --stone: #7d746c;
+    --stone-dark: #3b3430;
+    --wood: #6b4226;
+    --wood-dark: #3a2314;
+
+    --pixel-font: 'Press Start 2P', 'Courier New', monospace;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+body {
+    /* Fundo de masmorra: padrão quadriculado de pedra escura */
+    background-color: #120c1c;
+    background-image:
+        linear-gradient(45deg, #1a1226 25%, transparent 25%, transparent 75%, #1a1226 75%),
+        linear-gradient(45deg, #1a1226 25%, transparent 25%, transparent 75%, #1a1226 75%);
+    background-size: 32px 32px;
+    background-position: 0 0, 16px 16px;
+    color: var(--text-light);
+    font-family: var(--pixel-font);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+    padding: 10px;
+    image-rendering: pixelated;
+}
+
+/* ---------- Título ---------- */
+header {
+    text-align: center;
+    margin-bottom: 14px;
+    z-index: 10;
+}
+
+h1 {
+    font-family: var(--pixel-font);
+    font-size: clamp(1.1rem, 3.4vw, 2rem);
+    font-weight: normal;
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-shadow:
+        3px 3px 0 var(--pink-dark),
+        6px 6px 0 var(--win-outline);
+    animation: titleBob 1.6s steps(4) infinite;
+}
+
+@keyframes titleBob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+}
+
+/* ---------- Moldura do jogo ---------- */
+#game-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 960px;
+    aspect-ratio: 16 / 9;
+    max-height: 70vh;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #f2a7a5;
+    box-shadow:
+        0 0 0 4px var(--win-border),
+        0 0 0 8px var(--win-border-shade),
+        0 0 0 12px var(--win-outline),
+        0 18px 40px rgba(0, 0, 0, 0.7);
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
+/* ---------- Janelas RPG (HUD, menus, painéis) ---------- */
+.rpg-window,
+.hud-badge,
+#power-badge,
+#love-progress-container,
+.overlay-screen,
+.couple-card {
+    background: linear-gradient(180deg, var(--win-top) 0%, var(--win-bot) 100%);
+    border: 3px solid var(--win-border);
+    border-radius: 6px;
+    box-shadow:
+        inset 0 0 0 2px var(--win-inner),
+        0 0 0 3px var(--win-outline),
+        4px 4px 0 3px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- HUD ---------- */
+#hud {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    z-index: 5;
+    font-family: var(--pixel-font);
+    font-size: clamp(0.55rem, 1.6vw, 0.85rem);
+    text-shadow: 2px 2px 0 var(--win-outline);
+}
+
+.hud-badge {
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-light);
+}
+
+.hud-sep {
+    color: var(--gold);
+    margin-left: 6px;
+}
+
+/* Indicador do poder do buquê (abaixo do HUD) */
+#power-badge {
+    position: absolute;
+    top: 64px;
+    left: 14px;
+    z-index: 5;
+    padding: 6px 10px 8px;
+    font-size: clamp(0.4rem, 1.1vw, 0.6rem);
+    color: var(--text-light);
+    text-shadow: 2px 2px 0 var(--win-outline);
+    pointer-events: none;
+}
+
+#power-bar-bg {
+    margin-top: 6px;
+    width: 100%;
+    min-width: 130px;
+    height: 8px;
+    background: #05061c;
+    border: 2px solid var(--win-border-shade);
+}
+
+#power-bar-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(180deg, #ffd1e1 0%, #ff6f91 100%);
+}
+
+#hud {
+    transition: opacity 0.4s;
+}
+
+/* Barra de "HP" do amor, com segmentos */
+#love-progress-container {
+    flex: 1;
+    max-width: 300px;
+    margin: 0 14px;
+    padding: 6px 10px 8px;
+}
+
+#love-progress-container > div:first-child {
+    color: var(--gold);
+    font-size: 0.5rem !important;
+    letter-spacing: 1px;
+}
+
+#love-bar-bg {
+    width: 100%;
+    height: 14px;
+    background: #05061c;
+    border: 2px solid var(--win-border-shade);
+    border-radius: 2px;
+    overflow: hidden;
+    position: relative;
+}
+
+/* divisórias pixel por cima da barra */
+#love-bar-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(5, 6, 28, 0.55) 9px 11px);
+    pointer-events: none;
+}
+
+#love-bar-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(180deg, #ffb3c6 0%, #ff4d7d 45%, #c9184a 100%);
+    transition: width 0.1s linear;
+}
+
+/* ---------- Telas (menu, game over, vitória) ---------- */
+.overlay-screen {
+    position: absolute;
+    inset: 4% 6%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    z-index: 20;
+    overflow: auto;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.overlay-screen h2 {
+    font-family: var(--pixel-font);
+    font-weight: normal;
+    font-size: clamp(0.9rem, 3vw, 1.6rem);
+    color: var(--gold);
+    margin-bottom: 14px;
+    line-height: 1.5;
+    text-shadow: 3px 3px 0 var(--win-outline);
+}
+
+.overlay-screen p {
+    font-family: var(--pixel-font);
+    font-size: clamp(0.5rem, 1.5vw, 0.75rem);
+    max-width: 560px;
+    line-height: 2;
+    margin-bottom: 18px;
+    color: var(--text-light);
+    text-shadow: 2px 2px 0 var(--win-outline);
+}
+
+.story-icons {
+    font-size: 2.6rem;
+    margin-bottom: 12px;
+    animation: iconHop 0.8s steps(2) infinite alternate;
+}
+
+@keyframes iconHop {
+    from { transform: translateY(0); }
+    to { transform: translateY(-8px); }
+}
+
+/* ---------- Botões: entradas de menu RPG ---------- */
+.btn-game {
+    position: relative;
+    font-family: var(--pixel-font);
+    font-size: clamp(0.6rem, 1.8vw, 0.85rem);
+    color: var(--text-light);
+    background: linear-gradient(180deg, #3b4fe0 0%, #141f80 100%);
+    border: 3px solid var(--win-border);
+    border-radius: 6px;
+    padding: 14px 26px 14px 40px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-shadow: 2px 2px 0 var(--win-outline);
+    box-shadow:
+        inset 0 0 0 2px var(--win-inner),
+        0 0 0 3px var(--win-outline),
+        0 6px 0 3px var(--win-outline);
+    transition: transform 0.08s steps(2);
+}
+
+/* cursor de mão/seta ao passar o mouse */
+.btn-game::before {
+    content: '▶';
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--gold);
+    opacity: 0;
+}
+
+.btn-game:hover,
+.btn-game:focus-visible {
+    outline: none;
+    background: linear-gradient(180deg, #5468ff 0%, #1c2aa6 100%);
+}
+
+.btn-game:hover::before,
+.btn-game:focus-visible::before {
+    opacity: 1;
+    animation: cursorBlink 0.5s steps(2) infinite;
+}
+
+@keyframes cursorBlink {
+    from { left: 12px; }
+    to { left: 17px; }
+}
+
+.btn-game:active {
+    transform: translateY(4px);
+    box-shadow:
+        inset 0 0 0 2px var(--win-inner),
+        0 0 0 3px var(--win-outline),
+        0 2px 0 3px var(--win-outline);
+}
+
+/* botões secundários (trocar casal) */
+.btn-game[id^="btn-change"] {
+    background: linear-gradient(180deg, #4a4a66 0%, #22223a 100%) !important;
+}
+
+/* ---------- Seleção de casal: janelas de personagem ---------- */
+.couple-selector {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 20px;
+    width: 100%;
+    max-width: 680px;
+}
+
+.couple-card {
+    cursor: pointer;
+    flex: 1;
+    min-width: 145px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 10px;
+    color: var(--text-light);
+    font-family: var(--pixel-font);
+    position: relative;
+    transition: transform 0.1s steps(2);
+}
+
+.couple-card:hover {
+    transform: translateY(-3px);
+}
+
+.couple-card.selected {
+    border-color: var(--gold);
+    box-shadow:
+        inset 0 0 0 2px #ff9a3c,
+        0 0 0 3px var(--win-outline),
+        0 0 14px 4px rgba(255, 209, 102, 0.55);
+}
+
+/* seta indicando a seleção atual */
+.couple-card.selected::before {
+    content: '▶';
+    position: absolute;
+    left: -16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--gold);
+    text-shadow: 2px 2px 0 var(--win-outline);
+    animation: cursorBlink 0.5s steps(2) infinite;
+}
+
+.couple-card .icons {
+    font-size: 1.7rem;
+}
+
+.couple-card .label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-shadow: 2px 2px 0 var(--win-outline);
+}
+
+/* ---------- Controles (gamepad) ---------- */
+#controls-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    max-width: 960px;
+    margin-top: 22px;
+    padding: 0 10px;
+    gap: 15px;
+}
+
+.dpad-group,
+.action-group {
+    display: flex;
+    gap: 12px;
+}
+
+.ctrl-btn {
+    background: linear-gradient(180deg, #5a5a78 0%, #2a2a42 100%);
+    border: 3px solid var(--win-border);
+    color: var(--text-light);
+    font-family: var(--pixel-font);
+    font-size: 0.8rem;
+    padding: 14px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    text-shadow: 2px 2px 0 var(--win-outline);
+    box-shadow:
+        0 0 0 3px var(--win-outline),
+        0 6px 0 3px var(--win-outline);
+    touch-action: manipulation;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ctrl-btn:active,
+.ctrl-btn.pressed {
+    transform: translateY(5px);
+    box-shadow:
+        0 0 0 3px var(--win-outline),
+        0 1px 0 3px var(--win-outline);
+    filter: brightness(1.25);
+}
+
+.btn-jump {
+    background: linear-gradient(180deg, #ffd166 0%, #e07a1f 100%);
+    color: #2a1608;
+    text-shadow: none;
+}
+
+.btn-throw {
+    background: linear-gradient(180deg, #ff6f91 0%, #c9184a 100%);
+}
+
+.controls-hint {
+    font-size: 0.5rem;
+    line-height: 1.9;
+    color: var(--text-dim);
+    text-align: center;
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .controls-hint {
+        display: block;
+    }
+}

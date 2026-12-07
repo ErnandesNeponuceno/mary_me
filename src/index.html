@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mary Me - Jogo de Plataforma</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <header>
+        <h1>💍 MARY ME 💍</h1>
+    </header>
+
+    <div id="game-wrapper">
+        <!-- HUD Superior -->
+        <div id="hud">
+            <div class="hud-badge">
+                <span>💍</span>
+                <span id="rings-count">0</span>
+                <span class="hud-sep">★</span>
+                <span id="score-count">000000</span>
+            </div>
+
+            <div id="love-progress-container">
+                <div style="font-size: 0.55rem; margin-bottom: 4px; text-align: center; color: #ffb3c1;">DISTÂNCIA DO AMOR</div>
+                <div id="love-bar-bg">
+                    <div id="love-bar-fill"></div>
+                </div>
+            </div>
+
+            <div class="hud-badge">
+                <span>❤️</span>
+                <span id="lives-count">3</span>
+            </div>
+        </div>
+
+        <!-- Indicador do Poder do Buquê -->
+        <div id="power-badge" class="hidden">
+            <span>💐 PODER DO BUQUÊ</span>
+            <div id="power-bar-bg"><div id="power-bar-fill"></div></div>
+        </div>
+
+        <!-- Canvas do Jogo -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Tela Inicial -->
+        <div id="start-screen" class="overlay-screen">
+            <h2>ESCOLHA O CASAL</h2>
+            <p style="margin-bottom: 14px;">
+                Selecione quem vai correr pelo grande pedido de casamento!
+            </p>
+            <div class="couple-selector">
+                <button type="button" class="couple-card selected" data-couple="hetero">
+                    <span class="icons">🤵‍♂️💍👰‍♀️</span>
+                    <span class="label">Hétero</span>
+                </button>
+                <button type="button" class="couple-card" data-couple="gay">
+                    <span class="icons">🤵‍♂️💍🤵🏻‍♂️</span>
+                    <span class="label">Gay</span>
+                </button>
+                <button type="button" class="couple-card" data-couple="lesbian">
+                    <span class="icons">👰‍♀️💍👰🏻‍♀️</span>
+                    <span class="label">Lésbico</span>
+                </button>
+            </div>
+            <button id="btn-start" class="btn-game">COMEÇAR O PEDIDO</button>
+        </div>
+
+        <!-- Tela de Game Over -->
+        <div id="gameover-screen" class="overlay-screen hidden">
+            <div class="story-icons">💔😭</div>
+            <h2 id="gameover-title">ESCAPOU!</h2>
+            <p id="gameover-msg">Você tropeçou no caminho do altar! Não desista do amor verdadeiro.</p>
+            <button id="btn-restart" class="btn-game">TENTAR NOVAMENTE</button>
+            <button id="btn-change-couple-go" class="btn-game" style="margin-top: 12px; font-size: 0.7rem; padding: 10px 20px; background: #3c2a4d;">TROCAR CASAL</button>
+        </div>
+
+        <!-- Tela de Vitória (Pedido de Casamento) -->
+        <div id="win-screen" class="overlay-screen hidden">
+            <div class="story-icons" id="win-icons">🧎‍♂️💍👰‍♀️💖</div>
+            <h2 id="win-title">DISSE SIM!</h2>
+            <p id="win-stats">
+                Você alcançou seu grande amor e fez o pedido perfeito! Felizes para sempre!
+            </p>
+            <button id="btn-play-again" class="btn-game">JOGAR NOVAMENTE</button>
+            <button id="btn-change-couple-win" class="btn-game" style="margin-top: 12px; font-size: 0.7rem; padding: 10px 20px; background: #3c2a4d;">TROCAR CASAL</button>
+        </div>
+    </div>
+
+    <!-- Barra de Controles Externa (Responsiva para Toque e Clique) -->
+    <div id="controls-bar">
+        <div class="dpad-group">
+            <button class="ctrl-btn" id="btn-left" aria-label="Esquerda">◀</button>
+            <button class="ctrl-btn" id="btn-right" aria-label="Direita">▶</button>
+        </div>
+
+        <div class="controls-hint">
+            Setas / WASD para mover • Espaço para Pular • Z / Shift para Enviar Beijo ❤️
+        </div>
+
+        <div class="action-group">
+            <button class="ctrl-btn btn-throw" id="btn-love">❤️ BEIJO</button>
+            <button class="ctrl-btn btn-jump" id="btn-jump">PULAR ⬆</button>
+        </div>
+    </div>
+
+
+    <script src="js/audio.js"></script>
+    <script src="js/sprites.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>
