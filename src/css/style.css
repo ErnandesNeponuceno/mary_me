@@ -1,5 +1,5 @@
 /* ==========================================================
-   MARY ME - Estilo RPG clássico (janelas azuis, fonte pixel,
+   MARRY ME - Estilo RPG clássico (janelas azuis, fonte pixel,
    cursor em seta, bordas em dois tons)
    ========================================================== */
 
@@ -49,9 +49,16 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 100vh;
+    /* dvh = altura visível real no celular (descontando a barra do navegador) */
+    height: 100vh;
+    height: 100dvh;
     overflow: hidden;
-    padding: 10px;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+             max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
     image-rendering: pixelated;
 }
 
@@ -82,10 +89,13 @@ h1 {
 /* ---------- Moldura do jogo ---------- */
 #game-wrapper {
     position: relative;
-    width: 100%;
-    max-width: 960px;
+    /* Espaço reservado para título e controles; o jogo ocupa o resto
+       mantendo 16:9, sem esticar nem cortar o canvas */
+    --chrome: 230px;
+    width: min(100%, 960px, calc((100vh - var(--chrome)) * 16 / 9));
+    width: min(100%, 960px, calc((100dvh - var(--chrome)) * 16 / 9));
     aspect-ratio: 16 / 9;
-    max-height: 70vh;
+    flex-shrink: 0;
     border-radius: 4px;
     overflow: hidden;
     background: #f2a7a5;
@@ -403,6 +413,19 @@ canvas {
     margin-top: 22px;
     padding: 0 10px;
     gap: 15px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    touch-action: none;
+}
+
+#controls-bar .controls-hint {
+    flex: 1;
+    min-width: 0;
+}
+
+.dpad-group,
+.action-group {
+    flex-shrink: 0;
 }
 
 .dpad-group,
@@ -457,8 +480,197 @@ canvas {
     display: none;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 768px) and (pointer: fine) {
     .controls-hint {
         display: block;
+    }
+}
+
+/* ==========================================================
+   MOBILE
+   ========================================================== */
+
+#rotate-hint {
+    display: none;
+}
+
+/* Celular em pé: dica para girar e botões maiores para o polegar */
+@media (orientation: portrait) and (pointer: coarse) {
+    #rotate-hint {
+        display: block;
+        font-size: 0.5rem;
+        line-height: 1.8;
+        color: var(--text-dim);
+        text-align: center;
+        margin-bottom: 10px;
+    }
+}
+
+@media (pointer: coarse) {
+    .ctrl-btn {
+        min-width: 56px;
+        min-height: 56px;
+        font-size: 0.9rem;
+    }
+}
+
+/* Telas pequenas (celular em pé ou deitado): interface compacta */
+@media (max-width: 600px), (max-height: 520px) {
+    #game-wrapper {
+        box-shadow:
+            0 0 0 2px var(--win-border),
+            0 0 0 4px var(--win-border-shade),
+            0 0 0 6px var(--win-outline);
+    }
+
+    #hud {
+        top: 6px;
+        left: 6px;
+        right: 6px;
+    }
+
+    .hud-badge {
+        padding: 4px 7px;
+        gap: 4px;
+    }
+
+    #love-progress-container {
+        margin: 0 6px;
+        padding: 3px 6px 4px;
+    }
+
+    #love-bar-bg {
+        height: 8px;
+    }
+
+    #power-badge {
+        top: 40px;
+        left: 6px;
+        padding: 4px 6px 5px;
+    }
+
+    .overlay-screen {
+        inset: 2% 3%;
+        padding: 8px;
+    }
+
+    .overlay-screen h2 {
+        font-size: clamp(0.65rem, 3vw, 1rem);
+        margin-bottom: 6px;
+    }
+
+    .overlay-screen p {
+        font-size: 0.45rem;
+        line-height: 1.7;
+        margin-bottom: 8px;
+    }
+
+    .story-icons {
+        font-size: 1.5rem;
+        margin-bottom: 4px;
+    }
+
+    .couple-selector {
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+
+    .couple-card {
+        min-width: 88px;
+        padding: 6px 4px;
+        gap: 4px;
+    }
+
+    .couple-card .icons {
+        font-size: 1.1rem;
+    }
+
+    .couple-card .label {
+        font-size: 0.5rem;
+    }
+
+    .btn-game {
+        padding: 9px 16px 9px 28px;
+        font-size: 0.55rem;
+    }
+
+    .btn-game[id^="btn-change"] {
+        margin-top: 6px !important;
+    }
+}
+
+/* Celular em pé e estreito: botões lado a lado, sem estourar a largura */
+@media (max-width: 480px) {
+    h1 {
+        font-size: 1rem;
+    }
+
+    header {
+        margin-bottom: 8px;
+    }
+
+    #controls-bar {
+        margin-top: 14px;
+        padding: 0;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+        padding: 14px 14px;
+        font-size: 0.6rem;
+    }
+
+    .dpad-group,
+    .action-group {
+        gap: 8px;
+    }
+}
+
+/* Celular deitado: o jogo ocupa a tela inteira e os botões flutuam por cima */
+@media (max-height: 520px) and (orientation: landscape) {
+    body {
+        padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+                 max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    }
+
+    header {
+        display: none;
+    }
+
+    #game-wrapper {
+        --chrome: 20px;
+    }
+
+    #controls-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: max(10px, env(safe-area-inset-bottom));
+        width: auto;
+        max-width: none;
+        margin: 0;
+        padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+        flex-wrap: nowrap;
+        pointer-events: none;
+        z-index: 30;
+    }
+
+    .controls-hint {
+        display: none !important;
+    }
+
+    .dpad-group,
+    .action-group {
+        pointer-events: auto;
+    }
+
+    .ctrl-btn {
+        opacity: 0.78;
+        min-width: 64px;
+        min-height: 58px;
+        padding: 10px 16px;
+        font-size: 0.7rem;
     }
 }

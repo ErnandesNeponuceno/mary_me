@@ -1,5 +1,5 @@
 /**
- * MARY ME - Jogo de Corrida e Plataforma 2D (estilo RPG clássico)
+ * MARRY ME - Jogo de Corrida e Plataforma 2D (estilo RPG clássico)
  * Lógica, física, geração de fase e cena final. Os desenhos ficam em sprites.js
  */
 
@@ -32,6 +32,15 @@ const width = 960;
 const height = 540;
 canvas.width = width;
 canvas.height = height;
+
+// Textos do canvas ficam maiores quando o jogo aparece pequeno (celular)
+function updateTextScale() {
+    const cw = canvas.clientWidth || width;
+    TEXT_SCALE = Math.min(1.8, Math.max(1, (width / cw) * 0.8));
+}
+window.addEventListener('resize', updateTextScale);
+window.addEventListener('orientationchange', () => setTimeout(updateTextScale, 200));
+updateTextScale();
 
 // Constantes do jogo
 const GRAVITY = 0.65;
@@ -941,6 +950,9 @@ function bindButton(btnId, keyProp, immediateAction = null) {
     btn.addEventListener('mouseleave', release);
     btn.addEventListener('touchstart', press, { passive: false });
     btn.addEventListener('touchend', release, { passive: false });
+    btn.addEventListener('touchcancel', release, { passive: false });
+    // evita o menu de "segurar" do celular em cima dos botões
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
 bindButton('btn-left', 'left');

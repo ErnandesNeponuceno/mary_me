@@ -1,5 +1,5 @@
 /**
- * MARY ME - Áudio sintetizado com Tone.js
+ * MARRY ME - Áudio sintetizado com Tone.js
  */
 
 let audioInitialized = false;

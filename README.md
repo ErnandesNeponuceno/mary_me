@@ -1,4 +1,4 @@
-# 💍 Mary Me
+# 💍 Marry Me
 
 Jogo de plataforma 2D em pixel art, com visual de RPG clássico e clima romântico. Você corre até o seu amor, desvia de boletos, chefes e parentes chatos, coleta alianças e faz o pedido de casamento no final.
 

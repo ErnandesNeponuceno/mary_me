@@ -1,9 +1,11 @@
 /**
- * MARY ME - Sprites e cenário em pixel art, desenhados por código.
+ * MARRY ME - Sprites e cenário em pixel art, desenhados por código.
  * Nada de imagens externas: tudo é montado com retângulos e sprites em cache.
  */
 
 const OUTLINE = '#1a0f1f';
+// Aumenta os textos do canvas quando o jogo é exibido pequeno (celular)
+let TEXT_SCALE = 1;
 const SCREEN_W = 960;
 const SCREEN_H = 540;
 
@@ -1110,11 +1112,12 @@ function drawEnemy(c, e, frame, showBubble) {
 
 function drawBubble(c, text, cx, bottomY) {
     c.save();
-    c.font = '9px "Press Start 2P", monospace';
+    const sc = Math.min(TEXT_SCALE, 1.4);
+    c.font = Math.round(9 * sc) + 'px "Press Start 2P", monospace';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     const w = Math.ceil(c.measureText(text).width) + 16;
-    const h = 22;
+    const h = Math.round(22 * sc);
     const x = Math.round(cx - w / 2);
     const y = Math.round(bottomY - h - 8);
     rect(c, x - 2, y - 2, w + 4, h + 4, OUTLINE);
@@ -1132,11 +1135,12 @@ function drawBubble(c, text, cx, bottomY) {
 // então o balão não muda enquanto o texto é digitado.
 function drawSpeechBubble(c, fullText, typedCount, cx, bottomY) {
     c.save();
-    c.font = '10px "Press Start 2P", monospace';
+    const sc = TEXT_SCALE;
+    c.font = Math.round(10 * sc) + 'px "Press Start 2P", monospace';
     c.textAlign = 'left';
     c.textBaseline = 'top';
-    const lines = wrapText(c, fullText, 230);
-    const lineH = 16;
+    const lines = wrapText(c, fullText, 230 * sc);
+    const lineH = Math.round(16 * sc);
     let textW = 0;
     lines.forEach(l => { textW = Math.max(textW, c.measureText(l).width); });
     const w = Math.ceil(textW) + 24;
@@ -1277,7 +1281,7 @@ function drawPopup(c, pp) {
     const a = Math.min(1, pp.life / 20);
     c.save();
     c.globalAlpha = a;
-    drawOutlinedText(c, pp.text, pp.x, pp.y, 11, pp.color, OUTLINE);
+    drawOutlinedText(c, pp.text, pp.x, pp.y, Math.round(11 * Math.min(TEXT_SCALE, 1.5)), pp.color, OUTLINE);
     c.restore();
 }
 
