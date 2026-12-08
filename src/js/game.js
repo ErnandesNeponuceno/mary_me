@@ -45,7 +45,7 @@ updateTextScale();
 // Constantes do jogo
 const GRAVITY = 0.65;
 const LEVEL_LENGTH = 7200;
-const GROUND_Y = 460;
+const GROUND_Y = GROUND_LINE; // definido em sprites.js (terreno 20% mais baixo)
 const MAX_LIVES = 5;
 const POWER_DURATION = 600; // 10 segundos de Poder do Buquê
 
@@ -139,6 +139,8 @@ function resetGame() {
         { x: 5500, y: 310, w: 220, h: 28, type: 'brick' },
         { x: 5900, y: 250, w: 220, h: 28, type: 'brick' }
     ];
+    // acompanham a descida do chão, mantendo a mesma altura de pulo
+    floatingPlats.forEach(p => { p.y += DROP; });
     platforms.push(...floatingPlats);
 
     // Alianças (somam pontos)
@@ -163,7 +165,7 @@ function resetGame() {
         { type: 'heart', x: 2780, y: 230 },
         { type: 'heart', x: 4100, y: 220 },
         { type: 'heart', x: 5610, y: 230 }
-    ].map(i => ({ ...i, collected: false }));
+    ].map(i => ({ ...i, y: i.y + DROP, collected: false }));
 
     // Vilões: boletos, chefes de trabalho e parentes chatos
     enemies = [];
@@ -587,7 +589,7 @@ function update() {
         const lookAheadX = bride.x + bride.w + 35;
         let groundAhead = false;
         platforms.forEach(p => {
-            if (lookAheadX >= p.x && lookAheadX <= p.x + p.w && p.y >= 440) groundAhead = true;
+            if (lookAheadX >= p.x && lookAheadX <= p.x + p.w && p.type === 'ground') groundAhead = true;
         });
         if (!groundAhead && bride.grounded) {
             bride.vy = -13.5;
@@ -782,6 +784,8 @@ function draw() {
     ctx.translate(-Math.round(cameraX), 0);
 
     drawTower(ctx, LEVEL_LENGTH - 130, GROUND_Y, frameCount);
+
+    drawPitBones(ctx, platforms, Math.round(cameraX));
 
     platforms.forEach(plat => {
         if (plat.x + plat.w < cameraX - 50 || plat.x > cameraX + width + 50) return;

@@ -434,42 +434,64 @@ canvas {
     gap: 12px;
 }
 
+/* Botões de imagem (cima, esquerda, direita, poder) */
 .ctrl-btn {
-    background: linear-gradient(180deg, #5a5a78 0%, #2a2a42 100%);
-    border: 3px solid var(--win-border);
-    color: var(--text-light);
-    font-family: var(--pixel-font);
-    font-size: 0.8rem;
-    padding: 14px 20px;
-    border-radius: 6px;
+    --btn-size: 63px;
+    width: var(--btn-size);
+    height: var(--btn-size);
+    padding: 0;
+    border: none;
+    background: transparent;
     cursor: pointer;
-    text-shadow: 2px 2px 0 var(--win-outline);
-    box-shadow:
-        0 0 0 3px var(--win-outline),
-        0 6px 0 3px var(--win-outline);
     touch-action: manipulation;
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: transform 0.06s steps(2), filter 0.06s;
+}
+
+.ctrl-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    -webkit-user-drag: none;
+    filter: drop-shadow(0 3px 0 rgba(5, 6, 28, 0.8));
 }
 
 .ctrl-btn:active,
 .ctrl-btn.pressed {
-    transform: translateY(5px);
-    box-shadow:
-        0 0 0 3px var(--win-outline),
-        0 1px 0 3px var(--win-outline);
+    transform: translateY(3px) scale(0.94);
     filter: brightness(1.25);
 }
 
-.btn-jump {
-    background: linear-gradient(180deg, #ffd166 0%, #e07a1f 100%);
-    color: #2a1608;
-    text-shadow: none;
+/* Moldura rosa do botão de poder */
+.btn-throw {
+    padding: 5px;
+    background: linear-gradient(180deg, #ff6f91 0%, #c9184a 100%);
+    border: 3px solid var(--win-border);
+    border-radius: 6px;
+    box-shadow:
+        inset 0 0 0 2px rgba(255, 255, 255, 0.25),
+        0 0 0 3px var(--win-outline),
+        0 5px 0 3px var(--win-outline);
 }
 
-.btn-throw {
-    background: linear-gradient(180deg, #ff6f91 0%, #c9184a 100%);
+.btn-throw img {
+    filter: none;
+}
+
+.btn-throw:active,
+.btn-throw.pressed {
+    box-shadow:
+        inset 0 0 0 2px rgba(255, 255, 255, 0.25),
+        0 0 0 3px var(--win-outline),
+        0 1px 0 3px var(--win-outline);
+}
+
+.ctrl-btn:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
 }
 
 .controls-hint {
@@ -508,9 +530,7 @@ canvas {
 
 @media (pointer: coarse) {
     .ctrl-btn {
-        min-width: 56px;
-        min-height: 56px;
-        font-size: 0.9rem;
+        --btn-size: 68px;
     }
 }
 
@@ -618,8 +638,7 @@ canvas {
     }
 
     .ctrl-btn {
-        padding: 14px 14px;
-        font-size: 0.6rem;
+        --btn-size: 63px;
     }
 
     .dpad-group,
@@ -667,10 +686,7 @@ canvas {
     }
 
     .ctrl-btn {
-        opacity: 0.78;
-        min-width: 64px;
-        min-height: 58px;
-        padding: 10px 16px;
-        font-size: 0.7rem;
+        --btn-size: 65px;
+        opacity: 0.8;
     }
 }

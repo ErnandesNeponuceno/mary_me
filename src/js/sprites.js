@@ -6,6 +6,9 @@
 const OUTLINE = '#1a0f1f';
 // Aumenta os textos do canvas quando o jogo é exibido pequeno (celular)
 let TEXT_SCALE = 1;
+// Altura da linha do chão (o terreno visível tem 540 - GROUND_LINE px)
+const GROUND_LINE = 476;
+const DROP = GROUND_LINE - 460; // quanto o mundo desceu em relação ao desenho original
 const SCREEN_W = 960;
 const SCREEN_H = 540;
 
@@ -264,8 +267,8 @@ function drawClouds(c, cameraX, gold) {
 function drawMountains(c, cameraX) {
     const colW = 8;
     const layers = [
-        { f: 0.14, base: 430, col: '#d7a3b5', cap: '#e8c0cc', amp: 90, k: 0.0042 },
-        { f: 0.28, base: 450, col: '#c9a1a8', cap: '#dcbcc0', amp: 70, k: 0.0061 }
+        { f: 0.14, base: 430 + DROP, col: '#d7a3b5', cap: '#e8c0cc', amp: 90, k: 0.0042 },
+        { f: 0.28, base: 450 + DROP, col: '#c9a1a8', cap: '#dcbcc0', amp: 70, k: 0.0061 }
     ];
     layers.forEach((L, li) => {
         const off = cameraX * L.f;
@@ -431,7 +434,7 @@ function drawScene(c, cameraX, frame) {
     drawClouds(c, cameraX, false);
     drawMountains(c, cameraX);
     drawClouds(c, cameraX, true);
-    drawHills(c, cameraX, 0.32, 462, '#c8d49a', '#dde6b0', 70, 0.0052, 0.5);
+    drawHills(c, cameraX, 0.32, 462 + DROP, '#c8d49a', '#dde6b0', 70, 0.0052, 0.5);
 
     SCN.balloons.forEach(b => {
         const x = b.x - cameraX * 0.6;
@@ -440,23 +443,23 @@ function drawScene(c, cameraX, frame) {
     });
 
     // Camada média (0.5)
-    drawHills(c, cameraX, 0.5, 470, '#a6c27e', '#bdd896', 48, 0.0081, 1.7);
+    drawHills(c, cameraX, 0.5, 470 + DROP, '#a6c27e', '#bdd896', 48, 0.0081, 1.7);
     const f5 = 0.5;
     SCN.trees.forEach(t => {
         const x = t.x - cameraX * f5;
         if (x < -90 || x > SCREEN_W + 90) return;
-        if (t.pine) drawPineTree(c, x, 468, t.s, t.v);
-        else drawBlossomTree(c, x, 468, t.s, t.v);
+        if (t.pine) drawPineTree(c, x, 468 + DROP, t.s, t.v);
+        else drawBlossomTree(c, x, 468 + DROP, t.s, t.v);
     });
     SCN.arches.forEach(a => {
         const x = a.x - cameraX * f5;
         if (x < -70 || x > SCREEN_W + 70) return;
-        drawWeddingArch(c, x, 468);
+        drawWeddingArch(c, x, 468 + DROP);
     });
     SCN.chapels.forEach(a => {
         const x = a.x - cameraX * f5;
         if (x < -80 || x > SCREEN_W + 80) return;
-        drawChapel(c, x, 468);
+        drawChapel(c, x, 468 + DROP);
     });
 
     // Camada próxima (0.75)
@@ -464,20 +467,29 @@ function drawScene(c, cameraX, frame) {
     SCN.posts.forEach(p => {
         const x = p.x - cameraX * f7;
         if (x + p.span < -20 || x > SCREEN_W + 20) return;
-        drawBuntingPost(c, x, 466, p.span, frame);
+        drawBuntingPost(c, x, 466 + DROP, p.span, frame);
     });
     SCN.bushes.forEach(b => {
         const x = b.x - cameraX * f7;
         if (x < -60 || x > SCREEN_W + 60) return;
-        drawFlowerBush(c, x, 466, b.s, b.flower);
+        drawFlowerBush(c, x, 466 + DROP, b.s, b.flower);
     });
 
-    // Fundo dos abismos: brilho escuro e rosado
-    const grad = c.createLinearGradient(0, 462, 0, SCREEN_H);
-    grad.addColorStop(0, '#5a2d4a');
-    grad.addColorStop(1, '#1a0f1f');
+    // Buracos: terra escura que fica cada vez mais negra com a profundidade
+    const grad = c.createLinearGradient(0, GROUND_LINE, 0, SCREEN_H);
+    grad.addColorStop(0, '#2b1810');
+    grad.addColorStop(1, '#0c0507');
     c.fillStyle = grad;
-    c.fillRect(0, 462, SCREEN_W, SCREEN_H - 462);
+    c.fillRect(0, GROUND_LINE, SCREEN_W, SCREEN_H - GROUND_LINE);
+    // pedrinhas e raízes na parede do buraco (presas ao mundo)
+    const T = 24;
+    for (let sx = -(cameraX % T) - T; sx < SCREEN_W + T; sx += T) {
+        const h = hash(Math.floor((sx + cameraX) / T) + 977);
+        c.globalAlpha = 0.55;
+        rect(c, sx + (h % 16), GROUND_LINE + 12 + ((h >> 4) % 24), 5, 3, '#3c2216');
+        rect(c, sx + ((h >> 8) % 16), GROUND_LINE + 34 + ((h >> 12) % 20), 4, 3, '#1c0e0a');
+        c.globalAlpha = 1;
+    }
 }
 
 function drawAmbient(c, frame) {
@@ -531,9 +543,74 @@ function drawGround(c, p, camX) {
         }
     }
     // bordas do penhasco
-    if (p.x > camX - 10 && p.x < camX + SCREEN_W) rect(c, p.x, p.y + 8, 4, p.h, '#2e1a14');
+    // paredes do buraco, com sombra caindo para dentro dele
     const ex = p.x + p.w;
-    if (ex > camX && ex < camX + SCREEN_W + 10) rect(c, ex - 4, p.y + 8, 4, p.h, '#2e1a14');
+    if (p.x > camX - 40 && p.x < camX + SCREEN_W) {
+        rect(c, p.x, p.y + 8, 4, p.h, '#2e1a14');
+        for (let k = 0; k < 4; k++) {
+            c.globalAlpha = 0.5 - k * 0.12;
+            rect(c, p.x - 6 * (k + 1), p.y, 6, p.h, '#000000');
+        }
+        c.globalAlpha = 1;
+        rect(c, p.x - 3, p.y, 3, 4, '#4aa84a'); // beirada de grama
+    }
+    if (ex > camX && ex < camX + SCREEN_W + 40) {
+        rect(c, ex - 4, p.y + 8, 4, p.h, '#2e1a14');
+        for (let k = 0; k < 4; k++) {
+            c.globalAlpha = 0.5 - k * 0.12;
+            rect(c, ex + 6 * k, p.y, 6, p.h, '#000000');
+        }
+        c.globalAlpha = 1;
+        rect(c, ex, p.y, 3, 4, '#4aa84a');
+    }
+}
+
+const SKULL_ROWS = [
+    '..wwwww..',
+    '.wwwwwww.',
+    'wwwwwwwww',
+    'wweewweew',
+    'wweewweew',
+    'wwwwewwww',
+    '.wwwwwww.',
+    '..wswsw..',
+    '..wwwww..'
+];
+const SKULL_PAL = { w: '#f4efdc', s: '#b9ae8c', e: '#1a0f1f' };
+const BONE_ROWS = [
+    'ww......ww',
+    '.wwwwwwww.',
+    '.wwwwwwww.',
+    'ww......ww'
+];
+const BONE_PAL = { w: '#f4efdc' };
+
+// Caveiras e ossos no fundo dos buracos, avisando que ali o amor acaba
+function drawPitBones(c, platforms, camX) {
+    const ground = platforms.filter(p => p.type === 'ground').sort((a, b) => a.x - b.x);
+    const skull = makeSprite('skull', SKULL_ROWS, SKULL_PAL, 2, OUTLINE);
+    const bone = makeSprite('bone', BONE_ROWS, BONE_PAL, 2, OUTLINE);
+    for (let i = 0; i < ground.length - 1; i++) {
+        const gx0 = ground[i].x + ground[i].w;
+        const gx1 = ground[i + 1].x;
+        if (gx1 <= gx0 || gx1 < camX - 40 || gx0 > camX + SCREEN_W + 40) continue;
+        const gw = gx1 - gx0;
+        const count = Math.max(3, Math.floor(gw / 22));
+        for (let k = 0; k < count; k++) {
+            const h = hash(gx0 * 7 + k * 131);
+            const x = gx0 + 14 + (h % Math.max(1, gw - 28));
+            const y = SCREEN_H - 2 - ((h >> 6) % 14);
+            if (k % 4 === 0) {
+                blit(c, skull, x, y, (h & 1) === 1);
+            } else {
+                c.save();
+                c.translate(Math.round(x), Math.round(y - 6));
+                c.rotate((((h >> 3) % 100) / 100 - 0.5) * 1.6);
+                c.drawImage(bone, -bone.width / 2, -bone.height / 2);
+                c.restore();
+            }
+        }
+    }
 }
 
 function drawBrickPlatform(c, p) {
@@ -561,8 +638,52 @@ function drawBrickPlatform(c, p) {
     }
 }
 
+// Nuvem em imagem (img/nuvem.png). Reduzida em etapas para não ficar serrilhada.
+const CLOUD_IMG = new Image();
+CLOUD_IMG.src = 'img/nuvem.png';
+const CLOUD_CROP = { x: 60, y: 64, w: 2052, h: 596 }; // área útil da imagem (sem margem transparente)
+const CLOUD_CACHE = {};
+
+function getCloudCanvas(targetW) {
+    if (CLOUD_CACHE[targetW]) return CLOUD_CACHE[targetW];
+    const targetH = Math.round(targetW * CLOUD_CROP.h / CLOUD_CROP.w);
+    let cur = document.createElement('canvas');
+    cur.width = CLOUD_CROP.w;
+    cur.height = CLOUD_CROP.h;
+    let g = cur.getContext('2d');
+    g.drawImage(CLOUD_IMG, CLOUD_CROP.x, CLOUD_CROP.y, CLOUD_CROP.w, CLOUD_CROP.h, 0, 0, CLOUD_CROP.w, CLOUD_CROP.h);
+    while (cur.width / 2 > targetW) {
+        const next = document.createElement('canvas');
+        next.width = Math.round(cur.width / 2);
+        next.height = Math.round(cur.height / 2);
+        g = next.getContext('2d');
+        g.imageSmoothingEnabled = true;
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(cur, 0, 0, next.width, next.height);
+        cur = next;
+    }
+    const out = document.createElement('canvas');
+    out.width = targetW;
+    out.height = targetH;
+    g = out.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(cur, 0, 0, targetW, targetH);
+    CLOUD_CACHE[targetW] = out;
+    return out;
+}
+
 function drawCloudPlatform(c, p, frame) {
     const { x, y, w } = p;
+    if (CLOUD_IMG.complete && CLOUD_IMG.naturalWidth > 0) {
+        const cv = getCloudCanvas(w + 30);
+        // O topo da imagem tem "ondas"; subimos a nuvem para o corpo dela
+        // ficar na altura dos pés do personagem, que passa a pisar nela.
+        c.drawImage(cv, Math.round(x - 15), Math.round(y - 20));
+        const tw = Math.floor(frame / 12 + x) % 5;
+        if (tw === 0) drawStar(c, x + 20 + (hash(x) % (w - 40)), y - 18, 3, '#fff3b8');
+        return;
+    }
     rect(c, x + 6, y + 8, w - 12, 18, '#ffffff');
     rect(c, x, y + 12, w, 10, '#ffffff');
     for (let bx = x + 8; bx < x + w - 26; bx += 34) {
@@ -570,8 +691,8 @@ function drawCloudPlatform(c, p, frame) {
         rect(c, bx, y + 8 - bh, 30, bh + 4, '#ffffff');
         rect(c, bx + 4, y + 8 - bh, 14, 3, '#ffffff');
     }
-    rect(c, x + 6, y + 20, w - 12, 8, '#ffe0ea');
-    rect(c, x + 12, y + 26, w - 24, 4, '#f4c4d2');
+    rect(c, x + 6, y + 20, w - 12, 8, '#fff4f8');
+    rect(c, x + 12, y + 26, w - 24, 4, '#f6e2ea');
     rect(c, x + 6, y + 8, w - 12, 2, '#fffaf0');
     // brilhos
     const tw = Math.floor(frame / 12 + x) % 5;
