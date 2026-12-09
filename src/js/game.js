@@ -1081,5 +1081,28 @@ document.getElementById('btn-change-couple-win').addEventListener('click', retur
 
 window.onload = function () {
     resetGame();
-    gameLoop();
+
+    // Capa de carregamento: cobre o jogo até as imagens estarem prontas
+    const loadingScreen = document.getElementById('loading-screen');
+    const loadingFill = document.getElementById('loading-fill');
+    const startedAt = Date.now();
+    let opened = false;
+
+    const openGame = () => {
+        if (opened) return;
+        opened = true;
+        gameLoop();
+        loadingScreen.classList.add('fade-out');
+        setTimeout(() => loadingScreen.classList.add('hidden'), 450);
+    };
+
+    preloadAssets(p => { loadingFill.style.width = Math.round(p * 100) + '%'; })
+        .catch(() => {})
+        .then(() => {
+            // mostra a capa por pelo menos meio segundo, para não piscar
+            setTimeout(openGame, Math.max(0, 500 - (Date.now() - startedAt)));
+        });
+
+    // segurança: se algo demorar demais, abre o jogo mesmo assim
+    setTimeout(openGame, 15000);
 };

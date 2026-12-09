@@ -6,6 +6,7 @@
     <title>Marry Me - Jogo de Plataforma</title>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link rel="preload" as="image" href="img/capa.jpeg">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -48,12 +49,16 @@
         <!-- Canvas do Jogo -->
         <canvas id="gameCanvas"></canvas>
 
+        <!-- Capa de carregamento: cobre o jogo enquanto o cenário carrega -->
+        <div id="loading-screen">
+            <p>Preparando o cenário...</p>
+            <div id="loading-bar"><div id="loading-fill"></div></div>
+        </div>
+
         <!-- Tela Inicial -->
         <div id="start-screen" class="overlay-screen">
+          <div class="start-panel">
             <h2>ESCOLHA O CASAL</h2>
-            <p style="margin-bottom: 14px;">
-                Selecione quem vai correr pelo grande pedido de casamento!
-            </p>
             <div class="couple-selector">
                 <button type="button" class="couple-card selected" data-couple="hetero">
                     <span class="icons">🤵‍♂️💍👰‍♀️</span>
@@ -69,6 +74,7 @@
                 </button>
             </div>
             <button id="btn-start" class="btn-game">COMEÇAR O PEDIDO</button>
+          </div>
         </div>
 
         <!-- Tela de Game Over -->

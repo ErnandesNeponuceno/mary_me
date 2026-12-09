@@ -690,3 +690,199 @@ canvas {
         opacity: 0.8;
     }
 }
+
+/* ==========================================================
+   CAPA DE CARREGAMENTO
+   ========================================================== */
+
+#loading-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    background: linear-gradient(180deg, #e58aa7 0%, #f4a8a8 40%, #f9c79c 75%, #fdeec0 100%);
+    transition: opacity 0.45s ease;
+}
+
+#loading-screen.fade-out {
+    opacity: 0;
+    pointer-events: none;
+}
+
+#loading-screen .loading-icons {
+    font-size: clamp(1.4rem, 5vw, 2.6rem);
+    margin-bottom: 10px;
+    animation: iconHop 0.8s steps(2) infinite alternate;
+}
+
+#loading-screen h2 {
+    font-family: var(--pixel-font);
+    font-weight: normal;
+    font-size: clamp(1.1rem, 4.5vw, 2.4rem);
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-shadow: 3px 3px 0 var(--pink-dark), 6px 6px 0 var(--win-outline);
+    margin-bottom: 12px;
+}
+
+#loading-screen p {
+    font-family: var(--pixel-font);
+    font-size: clamp(0.45rem, 1.5vw, 0.75rem);
+    color: #ffffff;
+    text-shadow: 2px 2px 0 var(--win-outline);
+    margin-bottom: 14px;
+}
+
+#loading-bar {
+    width: min(60%, 360px);
+    height: 16px;
+    background: #05061c;
+    border: 3px solid var(--win-border);
+    box-shadow: 0 0 0 3px var(--win-outline);
+    position: relative;
+    overflow: hidden;
+}
+
+#loading-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(5, 6, 28, 0.55) 9px 11px);
+    pointer-events: none;
+}
+
+#loading-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(180deg, #ffb3c6 0%, #ff4d7d 45%, #c9184a 100%);
+    transition: width 0.15s linear;
+}
+
+/* ==========================================================
+   CAPA DO JOGO (arte em img/capa.jpeg)
+   ========================================================== */
+
+/* Carregamento: a capa inteira, com a barra de progresso na parte de baixo */
+#loading-screen {
+    background:
+        url('../img/capa.jpeg') center / cover no-repeat,
+        linear-gradient(180deg, #e58aa7 0%, #f4a8a8 40%, #f9c79c 75%, #fdeec0 100%);
+    justify-content: flex-end;
+    padding-bottom: 5%;
+}
+
+#loading-screen p {
+    background: rgba(12, 20, 88, 0.8);
+    border: 3px solid var(--win-border);
+    box-shadow: 0 0 0 3px var(--win-outline);
+    padding: 8px 14px;
+    margin-bottom: 12px;
+}
+
+/* Tela inicial: a capa aparece inteira e só uma faixa de escolha fica por cima */
+#start-screen {
+    inset: 0;
+    padding: 0 0 2.5%;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: hidden;
+    justify-content: flex-end;
+    background:
+        url('../img/capa.jpeg') center / cover no-repeat,
+        linear-gradient(180deg, #e58aa7 0%, #f9c79c 100%);
+}
+
+.start-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 16px;
+    width: min(94%, 900px);
+    padding: 8px 14px 12px;
+    background: rgba(12, 20, 88, 0.88);
+    border: 3px solid var(--win-border);
+    border-radius: 6px;
+    box-shadow:
+        inset 0 0 0 2px var(--win-inner),
+        0 0 0 3px var(--win-outline),
+        4px 4px 0 3px rgba(0, 0, 0, 0.35);
+}
+
+.start-panel h2 {
+    width: 100%;
+    margin: 0;
+    font-size: clamp(0.55rem, 1.5vw, 0.8rem);
+}
+
+.start-panel .couple-selector {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    flex-wrap: nowrap;
+    gap: 10px;
+}
+
+.start-panel .couple-card {
+    flex: 0 0 auto;
+    min-width: 108px;
+    padding: 6px 10px;
+    gap: 4px;
+}
+
+.start-panel .couple-card .icons {
+    font-size: 1.2rem;
+}
+
+.start-panel .couple-card .label {
+    font-size: 0.55rem;
+}
+
+@media (max-width: 600px), (max-height: 520px) {
+    #start-screen {
+        padding-bottom: 1.5%;
+    }
+
+    .start-panel {
+        gap: 4px 8px;
+        padding: 5px 8px 7px;
+    }
+
+    .start-panel .couple-selector {
+        gap: 5px;
+    }
+
+    .start-panel .couple-card {
+        min-width: 74px;
+        padding: 3px 5px;
+        gap: 2px;
+    }
+
+    .start-panel .couple-card .icons {
+        font-size: 0.85rem;
+    }
+
+    .start-panel .couple-card .label {
+        font-size: 0.42rem;
+    }
+
+    .start-panel .btn-game {
+        padding: 7px 12px 7px 24px;
+        font-size: 0.5rem;
+    }
+
+    #loading-screen {
+        padding-bottom: 3%;
+    }
+
+    #loading-screen p {
+        padding: 5px 8px;
+        margin-bottom: 8px;
+    }
+}
