@@ -72,7 +72,7 @@ Os scripts são carregados nesta ordem: `audio.js`, `sprites.js` e `game.js`.
 
 ## Personalizando
 
-- **Fase:** em `game.js`, a função `resetGame` define o chão, os abismos, as plataformas, as alianças, os itens e a posição dos vilões. O tamanho da fase está em `LEVEL_LENGTH`.
+- **Fase:** em `game.js`, a função `resetGame` define o chão (com a altura de cada trecho em `lift`, que forma degraus e colinas), os buracos, as plataformas, as alianças, os itens e a posição dos vilões. O comprimento da fase está em `LEVEL_W`, no `sprites.js`.
 - **Duração do poder do buquê:** constante `POWER_DURATION` em `game.js`.
 - **Frases dos vilões:** `ENEMY_DEFS`, em `sprites.js`.
 - **Cores e elementos do cenário:** `initScenery` e as funções `draw...` em `sprites.js`.

@@ -44,8 +44,9 @@ updateTextScale();
 
 // Constantes do jogo
 const GRAVITY = 0.65;
-const LEVEL_LENGTH = 7200;
+const LEVEL_LENGTH = LEVEL_W; // 8640: 20% mais longa que a fase original (7200). Definido em sprites.js
 const GROUND_Y = GROUND_LINE; // definido em sprites.js (terreno 20% mais baixo)
+const CASTLE_X = LEVEL_LENGTH + 40;   // centro da porta do castelo
 const MAX_LIVES = 5;
 const POWER_DURATION = 600; // 10 segundos de Poder do Buquê
 
@@ -73,6 +74,14 @@ let popups = [];
 // ==========================================
 // CRIAÇÃO DA FASE
 // ==========================================
+
+// Altura (y do topo) do terreno em x, ou null se ali houver um buraco
+function groundTopAt(x) {
+    for (const p of platforms) {
+        if (p.type === 'ground' && x >= p.x && x < p.x + p.w) return p.y;
+    }
+    return null;
+}
 
 function resetGame() {
     cameraX = 0;
@@ -107,26 +116,48 @@ function resetGame() {
 
     // Terreno com abismos
     platforms = [];
+    // lift = quanto o terreno sobe acima do chão base. Segmentos que se encostam formam
+    // degraus e colinas; os que têm espaço entre eles são buracos com água.
     const groundSegments = [
-        { start: 0, end: 1150 },
-        { start: 1270, end: 2350 },
-        { start: 2490, end: 3650 },
-        { start: 3800, end: 5100 },
-        { start: 5240, end: LEVEL_LENGTH + 600 }
+        { start: 0,    end: 860,  lift: 0 },
+        { start: 860,  end: 1150, lift: 48 },
+        { start: 1270, end: 1900, lift: 0 },
+        { start: 1900, end: 2350, lift: 64 },
+        { start: 2490, end: 3050, lift: 0 },
+        { start: 3050, end: 3350, lift: 48 },
+        { start: 3350, end: 3650, lift: 0 },
+        { start: 3800, end: 4300, lift: 0 },
+        { start: 4300, end: 4700, lift: 64 },
+        { start: 4700, end: 5100, lift: 0 },
+        { start: 5240, end: 6300, lift: 0 },
+        { start: 6300, end: 6600, lift: 48 },       // colina: sobe em dois degraus...
+        { start: 6600, end: 7200, lift: 96 },       // ...topo...
+        { start: 7200, end: 7450, lift: 48 },       // ...e desce
+        { start: 7450, end: 7700, lift: 0 },
+        { start: 7860, end: LEVEL_LENGTH + 600, lift: 0 }
     ];
-    groundSegments.forEach(seg => {
-        platforms.push({ x: seg.start, y: GROUND_Y, w: seg.end - seg.start, h: 90, type: 'ground' });
+    groundSegments.forEach((seg, i) => {
+        const prev = groundSegments[i - 1], next = groundSegments[i + 1];
+        const top = GROUND_Y - seg.lift;
+        platforms.push({
+            x: seg.start, y: top, w: seg.end - seg.start, h: height - top + 60, type: 'ground',
+            touchL: !!prev && prev.end === seg.start,
+            touchR: !!next && next.start === seg.end,
+            // altura da parede exposta do degrau (0 se o vizinho é igual ou mais alto)
+            stepL: (prev && prev.end === seg.start) ? Math.max(0, seg.lift - prev.lift) : 0,
+            stepR: (next && next.start === seg.end) ? Math.max(0, seg.lift - next.lift) : 0
+        });
     });
 
     // Plataformas flutuantes: blocos de bolo de casamento e nuvens
     const floatingPlats = [
         { x: 350, y: 340, w: 140, h: 28, type: 'brick' },
         { x: 620, y: 270, w: 160, h: 28, type: 'brick' },
-        { x: 920, y: 330, w: 120, h: 28, type: 'brick' },
-        { x: 1140, y: 360, w: 130, h: 28, type: 'cloud' },
+        { x: 920, y: 310, w: 120, h: 28, type: 'brick' },
+        { x: 1165, y: 360, w: 120, h: 28, type: 'cloud' },
         { x: 1450, y: 320, w: 180, h: 28, type: 'brick' },
         { x: 1750, y: 240, w: 150, h: 28, type: 'brick' },
-        { x: 2050, y: 330, w: 160, h: 28, type: 'brick' },
+        { x: 2050, y: 300, w: 160, h: 28, type: 'brick' },
         { x: 2360, y: 350, w: 120, h: 28, type: 'cloud' },
         { x: 2680, y: 310, w: 200, h: 28, type: 'brick' },
         { x: 3020, y: 230, w: 160, h: 28, type: 'brick' },
@@ -136,8 +167,15 @@ function resetGame() {
         { x: 4350, y: 220, w: 180, h: 28, type: 'brick' },
         { x: 4700, y: 310, w: 200, h: 28, type: 'brick' },
         { x: 5110, y: 350, w: 120, h: 28, type: 'cloud' },
-        { x: 5500, y: 310, w: 220, h: 28, type: 'brick' },
-        { x: 5900, y: 250, w: 220, h: 28, type: 'brick' }
+        { x: 5420, y: 340, w: 220, h: 28, type: 'brick' },
+        { x: 5800, y: 250, w: 220, h: 28, type: 'brick' },
+        // trecho novo (colina e reta final)
+        { x: 6700, y: 255, w: 200, h: 28, type: 'brick' },
+        { x: 7050, y: 250, w: 180, h: 28, type: 'brick' },
+        { x: 7330, y: 300, w: 140, h: 28, type: 'brick' },
+        { x: 7730, y: 350, w: 120, h: 28, type: 'cloud' },
+        { x: 8000, y: 340, w: 200, h: 28, type: 'brick' },
+        { x: 8300, y: 290, w: 180, h: 28, type: 'brick' }
     ];
     // acompanham a descida do chão, mantendo a mesma altura de pulo
     floatingPlats.forEach(p => { p.y += DROP; });
@@ -152,7 +190,8 @@ function resetGame() {
         }
     });
     for (let x = 500; x < LEVEL_LENGTH - 500; x += 480) {
-        rings.push({ x, y: GROUND_Y - 38, r: 13, collected: false, bobOffset: x * 0.01 });
+        const gy = groundTopAt(x);
+        if (gy !== null) rings.push({ x, y: gy - 38, r: 13, collected: false, bobOffset: x * 0.01 });
     }
 
     // Itens especiais: buquês (poder) e corações (vida extra)
@@ -160,31 +199,38 @@ function resetGame() {
         { type: 'bouquet', x: 1825, y: 155 },
         { type: 'bouquet', x: 3100, y: 145 },
         { type: 'bouquet', x: 4440, y: 135 },
-        { type: 'bouquet', x: 6010, y: 165 },
+        { type: 'bouquet', x: 5910, y: 165 },
+        { type: 'bouquet', x: 6800, y: 170 },
+        { type: 'heart', x: 8390, y: 210 },
         { type: 'heart', x: 700, y: 190 },
         { type: 'heart', x: 2780, y: 230 },
         { type: 'heart', x: 4100, y: 220 },
-        { type: 'heart', x: 5610, y: 230 }
+        { type: 'heart', x: 5530, y: 260 }
     ].map(i => ({ ...i, y: i.y + DROP, collected: false }));
 
     // Vilões: boletos, chefes de trabalho e parentes chatos
     enemies = [];
     const enemySpots = [
-        { x: 750, minX: 600, maxX: 1050, type: 'boleto' },
-        { x: 1600, minX: 1400, maxX: 1950, type: 'parente' },
+        // cada vilão patrulha dentro de um único trecho de terreno (mesma altura)
+        { x: 750, minX: 600, maxX: 850, type: 'boleto' },
+        { x: 1600, minX: 1400, maxX: 1850, type: 'parente' },
         { x: 2150, minX: 1950, maxX: 2300, type: 'boleto' },
-        { x: 2900, minX: 2600, maxX: 3200, type: 'chefe' },
-        { x: 3450, minX: 3200, maxX: 3600, type: 'parente' },
-        { x: 4200, minX: 3900, maxX: 4600, type: 'chefe' },
-        { x: 4850, minX: 4600, maxX: 5050, type: 'boleto' },
+        { x: 2900, minX: 2600, maxX: 3000, type: 'chefe' },
+        { x: 3450, minX: 3400, maxX: 3620, type: 'parente' },
+        { x: 4000, minX: 3850, maxX: 4250, type: 'chefe' },
+        { x: 4850, minX: 4750, maxX: 5050, type: 'boleto' },
         { x: 5650, minX: 5400, maxX: 6100, type: 'parente' },
-        { x: 6300, minX: 6000, maxX: 6600, type: 'chefe' }
+        { x: 6100, minX: 6000, maxX: 6280, type: 'chefe' },
+        { x: 6700, minX: 6620, maxX: 6880, type: 'boleto' },
+        { x: 7330, minX: 7220, maxX: 7430, type: 'chefe' },
+        { x: 8100, minX: 7900, maxX: 8250, type: 'parente' }
     ];
     enemySpots.forEach((spot, idx) => {
         const def = ENEMY_DEFS[spot.type];
+        const gy = groundTopAt(spot.x) ?? GROUND_Y;
         enemies.push({
-            id: idx, type: spot.type,
-            x: spot.x, y: GROUND_Y - def.h, w: def.w, h: def.h,
+            id: idx, type: spot.type, groundY: gy,
+            x: spot.x, y: gy - def.h, w: def.w, h: def.h,
             vx: -def.speed, vy: 0,
             minX: spot.minX, maxX: spot.maxX,
             hp: def.hp, alive: true, deadT: 0, flash: 0, iframes: 0,
@@ -332,7 +378,6 @@ function hurtEnemy(e) {
         addScore(def.score, e.x + e.w / 2, e.y - 6);
         spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#ffd166', 12, 'burst');
         spawnParticles(e.x + e.w / 2, e.y + e.h / 2, 'pink', 3, 'heart');
-        player.emoteTimer = 40;
         return true;
     }
     e.vx = -e.vx;
@@ -407,7 +452,7 @@ function updateProposal() {
     // Câmera centraliza o casal
     const targetCam = midX - width / 2;
     cameraX += (targetCam - cameraX) * 0.06;
-    cameraX = Math.max(0, Math.min(cameraX, LEVEL_LENGTH + 400 - width));
+    cameraX = Math.max(0, Math.min(cameraX, LEVEL_LENGTH + 520 - width));
 
     if (t === 1) playSound('proposal');
 
@@ -578,20 +623,32 @@ function update() {
         bride.charmed = false;
     }
 
-    if (bride.x < LEVEL_LENGTH - 220) {
+    if (bride.x < CASTLE_X - 10) { // para na frente da porta; o jogador fica à esquerda dela, o casal centrado na porta
         let targetBrideSpeed = 4.6;
         if (distToBride > 520) targetBrideSpeed = 2.8;
         if (distToBride < 160) targetBrideSpeed = 5.1;
         bride.vx += (targetBrideSpeed - bride.vx) * 0.05;
         bride.x += bride.vx;
-        bride.runCycle += 0.28;
+        bride.runCycle += 0.5; // pernas rápidas o bastante para não parecer que desliza
 
-        const lookAheadX = bride.x + bride.w + 35;
-        let groundAhead = false;
+        // Degraus do terreno: não atravessa a parede, empurrando-se para fora dela
         platforms.forEach(p => {
-            if (lookAheadX >= p.x && lookAheadX <= p.x + p.w && p.type === 'ground') groundAhead = true;
+            if (p.type === 'ground' && checkAABB(bride, p) && bride.y + bride.h > p.y + 6) {
+                bride.x = p.x - bride.w;
+            }
         });
-        if (!groundAhead && bride.grounded) {
+
+        // Olha à frente: pula buracos e degraus
+        const lookAheadX = bride.x + bride.w + 35;
+        const lookStepX = bride.x + bride.w + 60;
+        let groundAhead = false;
+        let stepAhead = false;
+        platforms.forEach(p => {
+            if (p.type !== 'ground') return;
+            if (lookAheadX >= p.x && lookAheadX <= p.x + p.w) groundAhead = true;
+            if (lookStepX >= p.x && lookStepX <= p.x + p.w && p.y < bride.y + bride.h - 8) stepAhead = true;
+        });
+        if ((!groundAhead || stepAhead) && bride.grounded) {
             bride.vy = -13.5;
             bride.grounded = false;
         }
@@ -632,7 +689,6 @@ function update() {
         if (Math.hypot(dx, dy) < ring.r + 24) {
             ring.collected = true;
             player.rings++;
-            player.emoteTimer = 25;
             addScore(100, ring.x, ring.y - 10);
             playSound('ring');
             spawnParticles(ring.x, ring.y, '#ffd166', 6, 'spark', { speed: 6, g: 0.05 });
@@ -680,8 +736,8 @@ function update() {
         if (enemy.type === 'parente') {
             enemy.vy += GRAVITY * 0.7;
             enemy.y += enemy.vy;
-            if (enemy.y >= GROUND_Y - enemy.h) {
-                enemy.y = GROUND_Y - enemy.h;
+            if (enemy.y >= enemy.groundY - enemy.h) {
+                enemy.y = enemy.groundY - enemy.h;
                 enemy.vy = 0;
                 if (Math.random() < 0.012) enemy.vy = -8;
             }
@@ -783,14 +839,17 @@ function draw() {
     ctx.save();
     ctx.translate(-Math.round(cameraX), 0);
 
-    drawTower(ctx, LEVEL_LENGTH - 130, GROUND_Y, frameCount);
+    // A porta do castelo se abre quando ela diz "SIM!"
+    const castleOpen = gameState === 'WIN' || (gameState === 'PROPOSAL' && proposalTimer >= PROPOSAL_YES);
+    drawCastle(ctx, CASTLE_X, GROUND_Y, frameCount, castleOpen);
 
-    drawPitBones(ctx, platforms, Math.round(cameraX));
+    drawPitWater(ctx, platforms, Math.round(cameraX), frameCount);
 
     platforms.forEach(plat => {
         if (plat.x + plat.w < cameraX - 50 || plat.x > cameraX + width + 50) return;
         drawPlatform(ctx, plat, cameraX, frameCount);
     });
+
 
     rings.forEach(ring => {
         if (ring.collected || ring.x < cameraX - 50 || ring.x > cameraX + width + 50) return;
@@ -836,10 +895,28 @@ function draw() {
         if (line) {
             const typed = Math.floor((proposalTimer - line.t) * 0.7);
             const speaker = line.who === 'AMOR' ? bride : player;
-            let bottom = speaker.y - 8;
-            if (speaker === player && player.pose === 'kneel') bottom = speaker.y + 4;
+            // topo da cabeça de quem fala; o balão fica acima dele, com folga
+            let headTop = speaker.y;
+            if (speaker === bride) {
+                const imgH = partnerImageHeight(bride);
+                if (imgH > 0) headTop = bride.y + bride.h + 1 - imgH;
+            }
+            if (speaker === player) {
+                const imgH = proposerImageHeight(player);
+                if (imgH > 0) {
+                    headTop = player.y + player.h + 1 - imgH;             // jogador em imagem (mais alto)
+                } else if (player.pose === 'kneel') {
+                    headTop = player.y + 9;
+                }
+            }
+            let bottom = headTop - 12;
             if (proposalTimer >= PROPOSAL_YES) bottom = speaker.y - 105; // acima do coração
-            drawSpeechBubble(ctx, line.text, typed, speaker.x + speaker.w / 2, bottom);
+            const isBride = speaker === bride;
+            drawSpeechBubble(ctx, line.text, typed, speaker.x + speaker.w / 2, bottom, {
+                name: line.who,
+                color: isBride ? '#e0527e' : '#2f7fc4',
+                frame: frameCount
+            });
         }
     }
 

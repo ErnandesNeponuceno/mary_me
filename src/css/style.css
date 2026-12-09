@@ -65,7 +65,7 @@ body {
 /* ---------- Título ---------- */
 header {
     text-align: center;
-    margin-bottom: 14px;
+    margin-bottom: 8px;
     z-index: 10;
 }
 
@@ -91,9 +91,9 @@ h1 {
     position: relative;
     /* Espaço reservado para título e controles; o jogo ocupa o resto
        mantendo 16:9, sem esticar nem cortar o canvas */
-    --chrome: 230px;
-    width: min(100%, 960px, calc((100vh - var(--chrome)) * 16 / 9));
-    width: min(100%, 960px, calc((100dvh - var(--chrome)) * 16 / 9));
+    --chrome: 175px;
+    width: min(100%, 1104px, calc((100vh - var(--chrome)) * 16 / 9));
+    width: min(100%, 1104px, calc((100dvh - var(--chrome)) * 16 / 9));
     aspect-ratio: 16 / 9;
     flex-shrink: 0;
     border-radius: 4px;
@@ -409,8 +409,8 @@ canvas {
     justify-content: space-between;
     align-items: center;
     width: 100%;
-    max-width: 960px;
-    margin-top: 22px;
+    max-width: 1104px;
+    margin-top: 14px;
     padding: 0 10px;
     gap: 15px;
     flex-wrap: nowrap;

@@ -8,6 +8,7 @@ const OUTLINE = '#1a0f1f';
 let TEXT_SCALE = 1;
 // Altura da linha do chão (o terreno visível tem 540 - GROUND_LINE px)
 const GROUND_LINE = 476;
+const LEVEL_W = 8640; // comprimento da fase em pixels (o cenário usa o mesmo valor)
 const DROP = GROUND_LINE - 460; // quanto o mundo desceu em relação ao desenho original
 const SCREEN_W = 960;
 const SCREEN_H = 540;
@@ -196,6 +197,55 @@ const CLOUD_ROWS = [
 const CLOUD_PINK = { w: '#ffe4e8', m: '#f9c6cf', s: '#eaa2b4' };
 const CLOUD_GOLD = { w: '#fff6d2', m: '#fbe3a6', s: '#f2c98a' };
 
+// --- Vegetação em imagens (img/vegetacao): árvores, pinheiros, arbustos e mato ---
+// crop = área útil da imagem (sem a margem transparente); h = altura de desenho no jogo (px)
+const VEG_DEFS = {
+    'arvore-grande':        { crop: { x: 92,  y: 106, w: 1860, h: 1867 }, h: 230 },
+    'arvore-grande-flores': { crop: { x: 92,  y: 106, w: 1860, h: 1867 }, h: 230 },
+    'arvore-pequena':       { crop: { x: 379, y: 288, w: 1286, h: 1636 }, h: 150 },
+    'arvore-seca-flores':   { crop: { x: 218, y: 218, w: 1573, h: 1720 }, h: 190 },
+    'pinheiro-alto':        { crop: { x: 463, y: 106, w: 1125, h: 1867 }, h: 250 },
+    'pinheiro-medio':       { crop: { x: 414, y: 190, w: 1223, h: 1762 }, h: 190 },
+    'arbusto-longo':        { crop: { x: 92,  y: 302, w: 1860, h: 516  }, h: 40  },
+    'arbusto-redondo':      { crop: { x: 379, y: 92,  w: 1286, h: 887  }, h: 56  },
+    'arbusto-flores':       { crop: { x: 400, y: 78,  w: 1252, h: 902  }, h: 56  },
+    'arbusto-pequeno':      { crop: { x: 252, y: 123, w: 520,  h: 345  }, h: 38  },
+    'mato-alto':            { crop: { x: 82,  y: 106, w: 338,  h: 370  }, h: 22  },
+    'flores-chao':          { crop: { x: 90,  y: 130, w: 322,  h: 346  }, h: 22  },
+    // construções (img/construcoes)
+    'templo-capela':        { dir: 'construcoes', crop: { x: 159, y: 129, w: 1727, h: 1752 }, h: 170 },
+    'templo-caramanchao':   { dir: 'construcoes', crop: { x: 114, y: 174, w: 1822, h: 1752 }, h: 130 },
+    'arco1':                { dir: 'construcoes', crop: { x: 156, y: 87, w: 708, h: 900 }, h: 190 },
+    'arco2':                { dir: 'construcoes', crop: { x: 156, y: 87, w: 708, h: 900 }, h: 190 },
+    'castelo-fechado':      { dir: 'construcoes', file: 'Castelo-1', crop: { x: 144, y: 74, w: 1757, h: 1942 }, h: 380 },
+    'castelo-aberto':       { dir: 'construcoes', file: 'Castelo-2', crop: { x: 144, y: 74, w: 1757, h: 1942 }, h: 380 }
+};
+const TEMPLE_KEYS = ['templo-capela', 'templo-caramanchao'];
+const ARCH_KEYS = ['arco1', 'arco2'];
+const TREE_KEYS = ['arvore-grande', 'arvore-grande', 'arvore-grande-flores', 'pinheiro-alto', 'pinheiro-alto',
+                   'pinheiro-medio', 'pinheiro-medio', 'arvore-pequena', 'arvore-pequena', 'arvore-seca-flores'];
+const BUSH_KEYS = ['arbusto-redondo', 'arbusto-flores', 'arbusto-longo', 'arbusto-pequeno', 'arbusto-redondo', 'arbusto-flores'];
+const VEG_IMGS = {};
+Object.keys(VEG_DEFS).forEach(k => {
+    const def = VEG_DEFS[k];
+    const im = new Image();
+    im.src = 'img/' + (def.dir || 'vegetacao') + '/' + (def.file || k) + '.png';
+    VEG_IMGS[k] = im;
+});
+const VEG_CACHE = {};
+
+// Retorna a imagem já reduzida para a altura h (ou null se ainda não carregou)
+function vegImage(key, h) {
+    const im = VEG_IMGS[key];
+    if (!im || !im.complete || im.naturalWidth === 0) return null;
+    const ck = key + '@' + h;
+    if (!VEG_CACHE[ck]) {
+        const crop = VEG_DEFS[key].crop;
+        VEG_CACHE[ck] = scaledCrop(im, crop, Math.round(h * crop.w / crop.h), h);
+    }
+    return VEG_CACHE[ck];
+}
+
 let SCN = null;
 
 function initScenery() {
@@ -211,26 +261,43 @@ function initScenery() {
     }
 
     // Camada média (0.5): árvores em flor, arcos de casamento e capelas
-    for (let x = 80; x < 7200 * 0.5 + 1200; x += 170 + r() * 150) {
-        const roll = r();
-        if (roll < 0.55) SCN.trees.push({ x, s: 0.8 + r() * 0.5, v: Math.floor(r() * 3), pine: r() < 0.45 });
-        else if (roll < 0.85) SCN.arches.push({ x });
-        else SCN.chapels.push({ x });
+    // A ordem é fixa (e não sorteada) para arcos e templos sempre aparecerem no trecho jogável.
+    const SLOT_KINDS = ['tree', 'tree', 'arch', 'tree', 'temple', 'tree', 'arch', 'tree'];
+    let slot = 0;
+    for (let x = 80; x < LEVEL_W * 0.5 + 1200; x += 170 + r() * 150) {
+        const kind = SLOT_KINDS[slot++ % SLOT_KINDS.length];
+        // ~15% das árvores deixam de aparecer (espaço vazio no cenário)
+        if (kind === 'tree' && hash(slot * 7 + 3) % 100 < 15) continue;
+        if (kind === 'tree') {
+            const key = TREE_KEYS[Math.floor(r() * TREE_KEYS.length)];
+            const hMul = [0.9, 1, 1.1][Math.floor(r() * 3)];
+            SCN.trees.push({
+                x, s: 0.8 + r() * 0.5, v: Math.floor(r() * 3), pine: r() < 0.45, // pine/s/v: desenho por código (reserva)
+                key, h: Math.round(VEG_DEFS[key].h * hMul)
+            });
+        }
+        else if (kind === 'arch') SCN.arches.push({ x, key: ARCH_KEYS[SCN.arches.length % ARCH_KEYS.length] });
+        else SCN.chapels.push({ x, key: TEMPLE_KEYS[SCN.chapels.length % TEMPLE_KEYS.length] });
     }
 
     // Camada próxima (0.75): postes com bandeirolas, arbustos floridos e balões de coração
-    for (let x = 40; x < 7200 * 0.75 + 1200; x += 300 + r() * 120) {
+    for (let x = 40; x < LEVEL_W * 0.75 + 1200; x += 300 + r() * 120) {
         SCN.posts.push({ x, span: 300 });
     }
     // cada varal vai até o próximo poste
     for (let i = 0; i < SCN.posts.length - 1; i++) {
         SCN.posts[i].span = SCN.posts[i + 1].x - SCN.posts[i].x;
     }
-    for (let x = 0; x < 7200 * 0.75 + 1200; x += 90 + r() * 130) {
-        SCN.bushes.push({ x, s: 0.8 + r() * 0.6, flower: r() < 0.6 ? '#ff8fb1' : '#fff4f0' });
+    for (let x = 0; x < LEVEL_W * 0.75 + 1200; x += 90 + r() * 130) {
+        const key = BUSH_KEYS[Math.floor(r() * BUSH_KEYS.length)];
+        const hMul = [0.9, 1, 1.1][Math.floor(r() * 3)];
+        SCN.bushes.push({
+            x, s: 0.8 + r() * 0.6, flower: r() < 0.6 ? '#ff8fb1' : '#fff4f0', // reserva (desenho por código)
+            key, h: Math.round(VEG_DEFS[key].h * hMul)
+        });
     }
     const balloonColors = ['red', 'pink', 'gold', 'white'];
-    for (let x = 200; x < 7200 * 0.6 + 1200; x += 260 + r() * 200) {
+    for (let x = 200; x < LEVEL_W * 0.6 + 1200; x += 260 + r() * 200) {
         SCN.balloons.push({ x, y: 120 + r() * 160, c: balloonColors[Math.floor(r() * 4)], ph: r() * 6 });
     }
 
@@ -448,18 +515,35 @@ function drawScene(c, cameraX, frame) {
     SCN.trees.forEach(t => {
         const x = t.x - cameraX * f5;
         if (x < -90 || x > SCREEN_W + 90) return;
-        if (t.pine) drawPineTree(c, x, 468 + DROP, t.s, t.v);
+        const img = vegImage(t.key, t.h);
+        if (img) {
+            // metade das árvores fica apagada (80%), como se estivesse mais ao fundo
+            const far = hash(Math.round(t.x)) % 2 === 0;
+            if (far) { c.save(); c.globalAlpha = 0.8; }
+            blit(c, img, x, 472 + DROP, false);
+            if (far) c.restore();
+        }
+        else if (t.pine) drawPineTree(c, x, 468 + DROP, t.s, t.v);
         else drawBlossomTree(c, x, 468 + DROP, t.s, t.v);
     });
     SCN.arches.forEach(a => {
         const x = a.x - cameraX * f5;
-        if (x < -70 || x > SCREEN_W + 70) return;
-        drawWeddingArch(c, x, 468 + DROP);
+        if (x < -100 || x > SCREEN_W + 100) return;
+        const img = a.key ? vegImage(a.key, VEG_DEFS[a.key].h) : null;
+        if (img) blit(c, img, x, 474 + DROP, false);
+        else drawWeddingArch(c, x, 468 + DROP);
     });
     SCN.chapels.forEach(a => {
         const x = a.x - cameraX * f5;
-        if (x < -80 || x > SCREEN_W + 80) return;
-        drawChapel(c, x, 468 + DROP);
+        if (x < -170 || x > SCREEN_W + 170) return;
+        const img = a.key ? vegImage(a.key, VEG_DEFS[a.key].h) : null;
+        if (img) {
+            // um pouco apagado, para parecer parte do fundo distante
+            c.save();
+            c.globalAlpha = 0.8;
+            blit(c, img, x, 474 + DROP, false);
+            c.restore();
+        } else drawChapel(c, x, 468 + DROP);
     });
 
     // Camada próxima (0.75)
@@ -472,24 +556,13 @@ function drawScene(c, cameraX, frame) {
     SCN.bushes.forEach(b => {
         const x = b.x - cameraX * f7;
         if (x < -60 || x > SCREEN_W + 60) return;
-        drawFlowerBush(c, x, 466 + DROP, b.s, b.flower);
+        const img = vegImage(b.key, b.h);
+        if (img) blit(c, img, x, 470 + DROP, false);
+        else drawFlowerBush(c, x, 466 + DROP, b.s, b.flower);
     });
 
-    // Buracos: terra escura que fica cada vez mais negra com a profundidade
-    const grad = c.createLinearGradient(0, GROUND_LINE, 0, SCREEN_H);
-    grad.addColorStop(0, '#2b1810');
-    grad.addColorStop(1, '#0c0507');
-    c.fillStyle = grad;
-    c.fillRect(0, GROUND_LINE, SCREEN_W, SCREEN_H - GROUND_LINE);
-    // pedrinhas e raízes na parede do buraco (presas ao mundo)
-    const T = 24;
-    for (let sx = -(cameraX % T) - T; sx < SCREEN_W + T; sx += T) {
-        const h = hash(Math.floor((sx + cameraX) / T) + 977);
-        c.globalAlpha = 0.55;
-        rect(c, sx + (h % 16), GROUND_LINE + 12 + ((h >> 4) % 24), 5, 3, '#3c2216');
-        rect(c, sx + ((h >> 8) % 16), GROUND_LINE + 34 + ((h >> 12) % 20), 4, 3, '#1c0e0a');
-        c.globalAlpha = 1;
-    }
+    // Buracos: sem fundo próprio. O vazio mostra o cenário distante, e a água
+    // no fundo é desenhada por drawPitWater (junto do chão).
 }
 
 function drawAmbient(c, frame) {
@@ -520,7 +593,7 @@ function drawGround(c, p, camX) {
         // grama
         rect(c, tx, p.y, tw, 8, '#5fbf5a');
         rect(c, tx, p.y, tw, 3, '#8be06e');
-        // faixa de pedras (como no cenário de referência)
+        // faixa de pedras
         rect(c, tx, p.y + 8, tw, 13, '#8c8179');
         rect(c, tx, p.y + 8, tw, 3, '#aaa097');
         rect(c, tx, p.y + 19, tw, 2, '#5b514b');
@@ -531,37 +604,81 @@ function drawGround(c, p, camX) {
         rect(c, x + (h % 16), p.y + 30 + ((h >> 4) % 30), 5, 3, '#46291d');
         rect(c, x + ((h >> 8) % 16), p.y + 44 + ((h >> 12) % 24), 4, 3, '#7a5238');
         // mato e flores
-        if (h % 3 === 0 && x >= p.x && x + T <= p.x + p.w) {
-            rect(c, x + 6, p.y - 5, 2, 5, '#4aa84a');
-            rect(c, x + 10, p.y - 8, 2, 8, '#6ac86a');
-            rect(c, x + 14, p.y - 4, 2, 4, '#4aa84a');
+        if (h % 4 === 0 && x >= p.x && x + T <= p.x + p.w) {
+            const grass = vegImage('mato-alto', 22);
+            if (grass) {
+                c.drawImage(grass, Math.round(x + 12 - grass.width / 2), p.y + 2 - grass.height);
+            } else {
+                rect(c, x + 6, p.y - 5, 2, 5, '#4aa84a');
+                rect(c, x + 10, p.y - 8, 2, 8, '#6ac86a');
+                rect(c, x + 14, p.y - 4, 2, 4, '#4aa84a');
+            }
         }
         if (h % 7 === 0 && x >= p.x && x + T <= p.x + p.w) {
-            rect(c, x + 12, p.y - 9, 2, 9, '#3d9a45');
-            rect(c, x + 9, p.y - 14, 8, 6, '#ff8fb1');
-            rect(c, x + 11, p.y - 12, 4, 2, '#ffd166');
+            const fl = vegImage('flores-chao', 22);
+            if (fl) {
+                c.drawImage(fl, Math.round(x + 12 - fl.width / 2), p.y + 2 - fl.height);
+            } else {
+                rect(c, x + 12, p.y - 9, 2, 9, '#3d9a45');
+                rect(c, x + 9, p.y - 14, 8, 6, '#ff8fb1');
+                rect(c, x + 11, p.y - 12, 4, 2, '#ffd166');
+            }
         }
     }
-    // bordas do penhasco
-    // paredes do buraco, com sombra caindo para dentro dele
+    // contorno escuro do penhasco e grama avançando um pouco sobre a borda
     const ex = p.x + p.w;
     if (p.x > camX - 40 && p.x < camX + SCREEN_W) {
-        rect(c, p.x, p.y + 8, 4, p.h, '#2e1a14');
-        for (let k = 0; k < 4; k++) {
-            c.globalAlpha = 0.5 - k * 0.12;
-            rect(c, p.x - 6 * (k + 1), p.y, 6, p.h, '#000000');
+        // degrau: contorno só na parede exposta (do topo até o chão mais baixo ao lado)
+        if (p.touchL && p.stepL > 7) rect(c, p.x, p.y + 7, 2, p.stepL - 7, '#4a2c18');
+        if (!p.touchL) { // contorno e grama avançando sobre a borda (só onde há buraco)
+            rect(c, p.x, p.y + 7, 2, p.h, '#4a2c18');
+            rect(c, p.x - 3, p.y, 3, 8, '#5fbf5a');
+            rect(c, p.x - 3, p.y + 8, 3, 2, '#4a2c18');
+            rect(c, p.x - 3, p.y, 3, 3, '#8be06e');
         }
-        c.globalAlpha = 1;
-        rect(c, p.x - 3, p.y, 3, 4, '#4aa84a'); // beirada de grama
     }
     if (ex > camX && ex < camX + SCREEN_W + 40) {
-        rect(c, ex - 4, p.y + 8, 4, p.h, '#2e1a14');
-        for (let k = 0; k < 4; k++) {
-            c.globalAlpha = 0.5 - k * 0.12;
-            rect(c, ex + 6 * k, p.y, 6, p.h, '#000000');
+        if (p.touchR && p.stepR > 7) rect(c, ex - 2, p.y + 7, 2, p.stepR - 7, '#4a2c18');
+        if (!p.touchR) {
+            rect(c, ex - 2, p.y + 7, 2, p.h, '#4a2c18');
+            rect(c, ex, p.y, 3, 8, '#5fbf5a');
+            rect(c, ex, p.y + 8, 3, 2, '#4a2c18');
+            rect(c, ex, p.y, 3, 3, '#8be06e');
         }
-        c.globalAlpha = 1;
-        rect(c, ex, p.y, 3, 4, '#4aa84a');
+    }
+}
+
+// Água no fundo dos buracos, com a superfície ondulando. Fica sobre os ossos
+// (que aparecem de leve debaixo d'água) e atrás das paredes do penhasco.
+const WATER_Y = GROUND_LINE + 30;
+function drawPitWater(c, platforms, camX, frame) {
+    const ground = platforms.filter(p => p.type === 'ground').sort((a, b) => a.x - b.x);
+    for (let i = 0; i < ground.length - 1; i++) {
+        const gx0 = ground[i].x + ground[i].w;
+        const gx1 = ground[i + 1].x;
+        if (gx1 <= gx0 || gx1 < camX - 40 || gx0 > camX + SCREEN_W + 40) continue;
+        const gw = gx1 - gx0;
+        const h = SCREEN_H - WATER_Y;
+        c.save();
+        c.globalAlpha = 0.8;
+        rect(c, gx0, WATER_Y, gw, h, '#5aa6e6');
+        rect(c, gx0, WATER_Y + 10, gw, h - 10, '#4a92d6');
+        rect(c, gx0, WATER_Y + 24, gw, h - 24, '#3b7fc4');
+        c.restore();
+        // superfície clara e ondulada
+        for (let x = 0; x < gw; x += 12) {
+            const w = Math.min(12, gw - x);
+            const dy = Math.round(Math.sin(frame * 0.07 + (gx0 + x) * 0.06));
+            rect(c, gx0 + x, WATER_Y - 2 + dy, w, 3, '#cfe9ff');
+            rect(c, gx0 + x, WATER_Y + 1 + dy, w, 2, '#9bcbf5');
+        }
+        // reflexos
+        for (let k = 0; k < Math.max(2, gw / 60); k++) {
+            const hh = hash(gx0 + k * 53);
+            const rx = gx0 + 10 + (hh % Math.max(1, gw - 30));
+            const ry = WATER_Y + 9 + ((hh >> 5) % 18) + Math.round(Math.sin(frame * 0.05 + k) * 1);
+            rect(c, rx, ry, 10 + (hh % 8), 2, 'rgba(255,255,255,0.35)');
+        }
     }
 }
 
@@ -705,12 +822,32 @@ function drawPlatform(c, p, camX, frame) {
     else drawBrickPlatform(c, p);
 }
 
+// Castelo do fim da fase (img/construcoes/Castelo-1 = porta fechada, Castelo-2 = porta aberta).
+// cx = centro da porta. Se as imagens não carregarem, usa a torre desenhada por código.
+const CASTLE_DRAW_H = 380;
+function drawCastle(c, cx, base, frame, open) {
+    const img = vegImage(open ? 'castelo-aberto' : 'castelo-fechado', CASTLE_DRAW_H)
+        || vegImage('castelo-fechado', CASTLE_DRAW_H);
+    if (!img) { drawTower(c, cx - 75, base, frame); return; }
+    blit(c, img, cx, base + 2, false);
+    if (open) {
+        drawGlow(c, cx, base - 40, 80, '#ffe08a', 0.5 + Math.sin(frame * 0.1) * 0.15);
+    }
+    // fumaça de corações subindo da torre central
+    const topY = base - img.height + 24;
+    for (let k = 0; k < 6; k++) {
+        const age = (frame * 0.7 + k * 32) % 192;
+        const px = cx + Math.sin(age * 0.045 + k) * 22 + age * 0.3;
+        const py = topY - age * 0.95;
+        c.save();
+        c.globalAlpha = Math.max(0, 1 - age / 192);
+        blit(c, heartSprite('pink', 2), px, py + 8);
+        c.restore();
+    }
+}
+
 function drawTower(c, tx, base, frame) {
     const bw = 150, bh = 150;
-    // tapete vermelho até a porta
-    rect(c, tx - 300, base - 2, 300, 8, '#b5173f');
-    rect(c, tx - 300, base - 2, 300, 2, '#ffd166');
-    rect(c, tx - 300, base + 4, 300, 2, '#ffd166');
     // corpo da torre
     rect(c, tx - 3, base - bh - 3, bw + 6, bh + 3, '#2a2420');
     rect(c, tx, base - bh, bw, bh, '#8b8179');
@@ -765,11 +902,52 @@ function drawTower(c, tx, base, frame) {
 // ALIANÇAS E ITENS
 // ==========================================
 
+// --- Aliança (img/anel: 4 quadros girando) e buquê (img/buque.png) em imagens ---
+const ANEL_IMGS = [1, 2, 3, 4].map(n => {
+    const im = new Image();
+    im.src = 'img/anel/anel-frame-' + n + '.png';
+    return im;
+});
+const ANEL_CROP = { x: 200, y: 130, w: 624, h: 765 };   // imagens de 1024 px, anel centralizado
+const ANEL_DRAW_H = 30;
+const ANEL_CACHE = {};
+
+function anelFrame(i) {
+    const im = ANEL_IMGS[i];
+    if (!im.complete || im.naturalWidth === 0) return null;
+    if (!ANEL_CACHE[i]) {
+        const th = ANEL_DRAW_H;
+        ANEL_CACHE[i] = scaledCrop(im, ANEL_CROP, Math.round(th * ANEL_CROP.w / ANEL_CROP.h), th);
+    }
+    return ANEL_CACHE[i];
+}
+
+const BUQUE_IMG = new Image();
+BUQUE_IMG.src = 'img/buque.png';
+const BUQUE_CROP = { x: 180, y: 115, w: 664, h: 815 };  // imagem de 1024 px, buquê centralizado
+const BUQUE_DRAW_H = 48;
+let BUQUE_CANVAS = null;
+
+function buqueCanvas() {
+    if (!BUQUE_IMG.complete || BUQUE_IMG.naturalWidth === 0) return null;
+    if (!BUQUE_CANVAS) {
+        const th = BUQUE_DRAW_H;
+        BUQUE_CANVAS = scaledCrop(BUQUE_IMG, BUQUE_CROP, Math.round(th * BUQUE_CROP.w / BUQUE_CROP.h), th);
+    }
+    return BUQUE_CANVAS;
+}
+
 function drawRing(c, ring, frame) {
     const bob = Math.sin(frame * 0.08 + ring.bobOffset) * 4;
-    const spin = Math.max(0.18, Math.abs(Math.cos(frame * 0.07 + ring.bobOffset)));
     drawGlow(c, ring.x, ring.y + bob, 26, '#fff1a8', 0.45);
-    blit(c, makeSprite('ring', RING_ROWS, RING_PAL, 2, OUTLINE), ring.x, ring.y + bob + 12, false, spin, 1);
+    // gira nos 4 quadros: de frente, 45°, de lado, 45° do outro lado
+    const img = anelFrame(Math.floor(frame / 9 + ring.bobOffset * 3) % 4);
+    if (img) {
+        blit(c, img, ring.x, ring.y + bob + img.height / 2, false);
+    } else {
+        const spin = Math.max(0.18, Math.abs(Math.cos(frame * 0.07 + ring.bobOffset)));
+        blit(c, makeSprite('ring', RING_ROWS, RING_PAL, 2, OUTLINE), ring.x, ring.y + bob + 12, false, spin, 1);
+    }
     if (Math.floor(frame / 9 + ring.bobOffset * 3) % 6 === 0) drawStar(c, ring.x + 9, ring.y + bob - 9, 3, '#fff8d0');
 }
 
@@ -777,7 +955,9 @@ function drawItem(c, item, frame) {
     const bob = Math.sin(frame * 0.07 + item.x * 0.01) * 5;
     if (item.type === 'bouquet') {
         drawGlow(c, item.x, item.y + bob, 40, '#ffb3d1', 0.6);
-        blit(c, makeSprite('bouquet', BOUQUET_ROWS, BOUQUET_PAL, 3, OUTLINE), item.x, item.y + bob + 20);
+        const bq = buqueCanvas();
+        if (bq) blit(c, bq, item.x, item.y + bob + bq.height / 2, false);
+        else blit(c, makeSprite('bouquet', BOUQUET_ROWS, BOUQUET_PAL, 3, OUTLINE), item.x, item.y + bob + 20);
         if (Math.floor(frame / 8) % 5 === 0) drawStar(c, item.x + 16, item.y + bob - 16, 4, '#fff3b8');
     } else {
         const pulse = 1 + Math.sin(frame * 0.14) * 0.12;
@@ -1027,6 +1207,205 @@ function drawCharacter(c, o) {
     c.restore();
 }
 
+// --- Noivo em imagens (img/noivo): 12 quadros ---
+// 1 parado | 2-4 correndo | 5-6 pulando | 7 poder | 8 dano | 9 feliz | 10 pedido | 11-12 comemorando
+// Ritmo da corrida: quanto maior, mais devagar trocam os quadros.
+// 0.75 = um quadro a cada ~2,7 imagens do jogo (ciclo completo de ~11 quadros, ~65 px de chão).
+const RUN_STEP = 0.75;
+// Quanto tempo (em quadros do jogo) cada imagem da corrida fica na tela:
+// passo largo, meio passo, passo largo, meio passo. Os meios passos ficam mais tempo
+// para serem percebidos, e o ciclo todo fica mais lento (~14 quadros).
+const RUN_DURATIONS = [3, 4, 3, 4];
+function runStepIndex(runCycle) {
+    const total = RUN_DURATIONS.reduce((a, b) => a + b, 0);
+    let t = (runCycle / 0.28) % total; // runCycle avança 0.28 por quadro de corrida
+    for (let i = 0; i < RUN_DURATIONS.length; i++) {
+        if (t < RUN_DURATIONS[i]) return i;
+        t -= RUN_DURATIONS[i];
+    }
+    return 0;
+}
+const NOIVO_IMGS = [];
+for (let i = 1; i <= 12; i++) {
+    const im = new Image();
+    im.src = 'img/noivo/noivo-frame-' + i + '.png';
+    NOIVO_IMGS.push(im);
+}
+// índice 12: meia passada extra da corrida (noivo-frame-2b)
+// índice 13: segundo quadro do noivo parado (noivo-frame-0), para respirar
+['noivo-frame-2b', 'noivo-frame-0'].forEach(n => {
+    const im = new Image();
+    im.src = 'img/noivo/' + n + '.png';
+    NOIVO_IMGS.push(im);
+});
+// Os quadros têm tamanhos diferentes (1740 e 870), mas as mesmas proporções.
+// O recorte é em fração da imagem, simétrico em torno do centro do personagem.
+const NOIVO_NCROP = { x: 0.047, y: 0.10, w: 0.906, h: 0.84 };
+const NOIVO_DRAW_H = 63;
+const NOIVO_FACES_RIGHT = true;       // se ele andar de costas, troque para false
+// passo largo (2) -> meio passo (3) -> passo largo (4) -> meio passo (2b)
+const NOIVO_RUN_SEQ = [1, 2, 3, 12];
+const NOIVO_CACHE = {};
+
+function noivoFrame(i) {
+    const im = NOIVO_IMGS[i];
+    if (!im || !im.complete || im.naturalWidth === 0) return null;
+    if (!NOIVO_CACHE[i]) {
+        const n = NOIVO_NCROP;
+        const crop = {
+            x: Math.round(n.x * im.naturalWidth), y: Math.round(n.y * im.naturalHeight),
+            w: Math.round(n.w * im.naturalWidth), h: Math.round(n.h * im.naturalHeight)
+        };
+        const th = NOIVO_DRAW_H;
+        const tw = Math.round(th * n.w / n.h);
+        NOIVO_CACHE[i] = scaledCrop(im, crop, tw, th);
+    }
+    return NOIVO_CACHE[i];
+}
+
+function noivoPickFrame(p, pose, expr, frame) {
+    if (pose === 'kneel') return 9;
+    if (pose === 'happy') return (p.hop || 0) > 5 ? 10 : 11;
+    if (expr === 'hurt') return 7;
+    if (p.castTimer > 0) return 6;
+    if (pose === 'jump') return p.vy < 0 ? 4 : 5;
+    if (pose === 'run') return NOIVO_RUN_SEQ[runStepIndex(p.runCycle)];
+    if (p.emoteTimer > 0) return 8;
+    return Math.floor(frame / 26) % 2 ? 0 : 13; // respirando: noivo-frame-0 e noivo-frame-1
+}
+
+// --- Jogadora (noiva que faz o pedido) em imagens (img/noiva): 13 quadros ---
+// 1-2 parada | 3-5 correndo | 6-7 pulando | 8 poder | 9 dano | 10 feliz | 11 pedido | 12-13 comemorando
+const JOG_IMGS = [];
+for (let i = 1; i <= 13; i++) {
+    const im = new Image();
+    im.src = 'img/noiva/noiva-frame-' + i + '.png';
+    JOG_IMGS.push(im);
+}
+// índice 13: meia passada extra da corrida (noiva-frame-3b)
+{
+    const im = new Image();
+    im.src = 'img/noiva/noiva-frame-3b.png';
+    JOG_IMGS.push(im);
+}
+const JOG_NCROP = { x: 0.04, y: 0.12, w: 0.92, h: 0.825 };
+const JOG_DRAW_H = 64;
+const JOG_FACES_RIGHT = true;         // se ela andar de costas, troque para false
+// passo largo (3) -> meio passo (4) -> passo largo (5) -> meio passo (3b)
+const JOG_RUN_SEQ = [2, 3, 4, 13];
+const JOG_CACHE = {};
+
+function jogadoraFrame(i) {
+    const im = JOG_IMGS[i];
+    if (!im || !im.complete || im.naturalWidth === 0) return null;
+    if (!JOG_CACHE[i]) {
+        const n = JOG_NCROP;
+        const crop = {
+            x: Math.round(n.x * im.naturalWidth), y: Math.round(n.y * im.naturalHeight),
+            w: Math.round(n.w * im.naturalWidth), h: Math.round(n.h * im.naturalHeight)
+        };
+        const th = JOG_DRAW_H;
+        const tw = Math.round(th * n.w / n.h);
+        JOG_CACHE[i] = scaledCrop(im, crop, tw, th);
+    }
+    return JOG_CACHE[i];
+}
+
+function jogadoraPickFrame(p, pose, expr, frame) {
+    if (pose === 'kneel') return 10;
+    if (pose === 'happy') return (p.hop || 0) > 5 ? 11 : 12;
+    if (expr === 'hurt') return 8;
+    if (p.castTimer > 0) return 7;
+    if (pose === 'jump') return p.vy < 0 ? 5 : 6;
+    if (pose === 'run') return JOG_RUN_SEQ[runStepIndex(p.runCycle)];
+    if (p.emoteTimer > 0) return 9;
+    return Math.floor(frame / 26) % 2; // respirando: quadros 1 e 2
+}
+
+// --- Noiva 2 (quem recebe o pedido) em imagens (img/noiva2): 13 quadros ---
+// 1-2 parada | 3-6 correndo (passo, meio passo, passo, meio passo) | 7-8 pulando
+// 9 encantada | 10 surpresa | 11 piscadinha | 12-13 comemorando
+const NOIVA2_IMGS = [];
+for (let i = 1; i <= 13; i++) {
+    const im = new Image();
+    im.src = 'img/noiva2/noiva2-frame-' + i + '.png';
+    NOIVA2_IMGS.push(im);
+}
+const NOIVA2_FACES_RIGHT = true;      // se ela andar de costas, troque para false
+const NOIVA2_RUN_SEQ = [2, 3, 4, 5];
+const NOIVA2_CACHE = {};
+
+function noiva2Frame(i) {
+    const im = NOIVA2_IMGS[i];
+    if (!im || !im.complete || im.naturalWidth === 0) return null;
+    if (!NOIVA2_CACHE[i]) {
+        const n = NOIVO_NCROP; // mesmo recorte e mesma escala do noivo
+        const crop = {
+            x: Math.round(n.x * im.naturalWidth), y: Math.round(n.y * im.naturalHeight),
+            w: Math.round(n.w * im.naturalWidth), h: Math.round(n.h * im.naturalHeight)
+        };
+        const th = NOIVO_DRAW_H;
+        const tw = Math.round(th * n.w / n.h);
+        NOIVA2_CACHE[i] = scaledCrop(im, crop, tw, th);
+    }
+    return NOIVA2_CACHE[i];
+}
+
+function noiva2PickFrame(b, pose, expr, frame) {
+    if (pose === 'happy') return (b.hop || 0) > 5 ? 11 : 12;
+    if (expr === 'surprised') return 9;
+    if (expr === 'blush' || expr === 'joy') return 8;
+    if (pose === 'jump') return b.vy < 0 ? 6 : 7;
+    if (pose === 'run') return NOIVA2_RUN_SEQ[runStepIndex(b.runCycle * 0.56)]; // 0.56: ela usa um passo de ciclo mais rápido (0.5)
+    if (expr === 'wink') return 10;
+    return Math.floor(frame / 26) % 2; // respirando: quadros 1 e 2
+}
+
+// --- Noivo 2 (quem recebe o pedido no casal gay) em imagens (img/noivo-2): 13 quadros ---
+// Mesma ordem da noiva 2: 1-2 parado | 3-6 correndo | 7-8 pulando | 9 encantado | 10 surpreso
+// 11 piscadinha | 12-13 comemorando
+const NOIVO2_IMGS = [];
+for (let i = 1; i <= 13; i++) {
+    const im = new Image();
+    im.src = 'img/noivo-2/noivo2-frame-' + i + '.png';
+    NOIVO2_IMGS.push(im);
+}
+const NOIVO2_FACES_RIGHT = true;      // se ele andar de costas, troque para false
+const NOIVO2_CACHE = {};
+
+function noivo2Frame(i) {
+    const im = NOIVO2_IMGS[i];
+    if (!im || !im.complete || im.naturalWidth === 0) return null;
+    if (!NOIVO2_CACHE[i]) {
+        const n = JOG_NCROP; // estes quadros têm a mesma escala dos da jogadora
+        const crop = {
+            x: Math.round(n.x * im.naturalWidth), y: Math.round(n.y * im.naturalHeight),
+            w: Math.round(n.w * im.naturalWidth), h: Math.round(n.h * im.naturalHeight)
+        };
+        const th = JOG_DRAW_H;
+        const tw = Math.round(th * n.w / n.h);
+        NOIVO2_CACHE[i] = scaledCrop(im, crop, tw, th);
+    }
+    return NOIVO2_CACHE[i];
+}
+
+// Quadro de imagem do parceiro(a), conforme o gênero (null se ainda não carregou)
+function partnerImage(b, idx) {
+    return b.gender === 'female' ? noiva2Frame(idx) : noivo2Frame(idx);
+}
+
+// Altura do desenho do parceiro(a) quando usa imagens (0 se ainda usa o desenho por código)
+function partnerImageHeight(b) {
+    const img = partnerImage(b, 0);
+    return img ? img.height : 0;
+}
+
+// Altura do desenho do jogador quando ele usa imagens (0 se ainda usa o desenho por código)
+function proposerImageHeight(p) {
+    if (p.gender === 'male') return noivoFrame(0) ? NOIVO_DRAW_H : 0;
+    return jogadoraFrame(0) ? JOG_DRAW_H : 0;
+}
+
 // Jogador (quem faz o pedido): cabelo laranja e túnica azul
 function drawProposer(c, p, frame) {
     let pose = p.pose;
@@ -1056,6 +1435,25 @@ function drawProposer(c, p, frame) {
     else if (p.invulnTimer > 50 && !(p.power > 0)) expr = 'hurt';
     else if (p.emoteTimer > 0) expr = 'happy';
 
+    // Noivo com imagens (o jogador feminino continua desenhado por código)
+    {
+        const male = p.gender === 'male';
+        const img = male ? noivoFrame(noivoPickFrame(p, pose, expr, frame))
+                         : jogadoraFrame(jogadoraPickFrame(p, pose, expr, frame));
+        if (img) {
+            let bob = 0;
+            // corpo desce nos passos largos e sobe no meio passo, como numa corrida de verdade
+            if (pose === 'run' && runStepIndex(p.runCycle) % 2 === 0) bob = -2;
+            const facesRight = male ? NOIVO_FACES_RIGHT : JOG_FACES_RIGHT;
+            const flip = facesRight ? p.facing < 0 : p.facing > 0;
+            c.save();
+            c.globalAlpha = alpha;
+            blit(c, img, p.x + p.w / 2, p.y - (p.hop || 0) + p.h + 1 - bob, flip);
+            c.restore();
+            return;
+        }
+    }
+
     drawCharacter(c, {
         x: p.x, y: p.y - (p.hop || 0), w: p.w, h: p.h, facing: p.facing, pose,
         cycle: p.runCycle, t: frame, expr, gender: p.gender, pal: PAL_PLAYER,
@@ -1077,6 +1475,20 @@ function drawPartner(c, b, frame) {
         else if (frame % 260 < 22) expr = 'wink';
     }
     const yOff = b.hop || 0;
+
+    // Noiva 2 / Noivo 2 em imagens
+    {
+        const img = partnerImage(b, noiva2PickFrame(b, pose, expr, frame));
+        if (img) {
+            let bob = 0;
+            if (pose === 'run' && runStepIndex(b.runCycle * 0.56) % 2 === 0) bob = -2; // desce no passo largo
+            const facesRight = female ? NOIVA2_FACES_RIGHT : NOIVO2_FACES_RIGHT;
+            const flip = facesRight ? b.facing < 0 : b.facing > 0;
+            blit(c, img, b.x + b.w / 2, b.y - yOff + b.h + 1 - bob, flip);
+            return;
+        }
+    }
+
     drawCharacter(c, {
         x: b.x, y: b.y - yOff, w: b.w, h: b.h, facing: b.facing, pose,
         cycle: b.runCycle, t: frame, expr, gender: b.gender,
@@ -1164,14 +1576,110 @@ const PARENTE_PAL = {
 };
 
 const ENEMY_DEFS = {
-    boleto:  { w: 38, h: 38, hp: 1, speed: 1.8, score: 200, lines: ['PAGUE ATÉ HOJE!', 'VENCEU ONTEM!', 'JUROS ALTOS!'] },
-    chefe:   { w: 40, h: 56, hp: 2, speed: 1.3, score: 500, lines: ['PRECISO PRA ONTEM!', 'REUNIÃO AGORA!', 'SEM FOLGA!'] },
-    parente: { w: 40, h: 50, hp: 1, speed: 1.6, score: 300, lines: [
+    boleto:  { w: 44, h: 46, hp: 1, speed: 1.8, score: 200, lines: ['PAGUE ATÉ HOJE!', 'VENCEU ONTEM!', 'JUROS ALTOS!'] },
+    chefe:   { w: 44, h: 62, hp: 2, speed: 1.3, score: 500, lines: ['PRECISO PRA ONTEM!', 'REUNIÃO AGORA!', 'SEM FOLGA!', 'VOU TE CHAMAR NO TEAMS'] },
+    parente: { w: 40, h: 56, hp: 1, speed: 1.6, score: 300, lines: [
         'QUANDO É O CASAMENTO?', 'E OS FILHOS?', 'TÁ MAGRINHA!',
         'VAI CONVIDAR SEU PRIMO?', 'JÁ ESCOLHEU O BUFÊ?', 'EU NÃO FUI CONVIDADA?',
         'QUEM É ESSE NAMORADO?', 'VAI SER NA IGREJA, NÉ?', 'NO MEU TEMPO ERA DIFERENTE!'
     ] }
 };
+
+// --- Chefe em imagens (img/chefe): passo esquerdo, meio passo, passo direito ---
+const CHEFE_IMGS = ['chefe-frame-1', 'chefe-frame-2', 'chefe-frame-3'].map(n => {
+    const im = new Image();
+    im.src = 'img/chefe/' + n + '.png';
+    return im;
+});
+const CHEFE_WALK_SEQ = [0, 1, 2, 1];                      // 1 -> 2 -> 3 -> 2
+const CHEFE_CROP = { x: 48, y: 16, w: 764, h: 834 };      // área útil comum aos 3 quadros
+const CHEFE_DRAW_H = 68;
+const CHEFE_FACES_RIGHT = true;                           // para qual lado o desenho olha; se estiver ao contrário, troque para false
+const CHEFE_CACHE = {};
+
+function scaledCrop(img, crop, tw, th) {
+    let cur = document.createElement('canvas');
+    cur.width = crop.w;
+    cur.height = crop.h;
+    let g = cur.getContext('2d');
+    g.drawImage(img, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
+    while (cur.width / 2 > tw) {
+        const next = document.createElement('canvas');
+        next.width = Math.round(cur.width / 2);
+        next.height = Math.round(cur.height / 2);
+        g = next.getContext('2d');
+        g.imageSmoothingEnabled = true;
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(cur, 0, 0, next.width, next.height);
+        cur = next;
+    }
+    const out = document.createElement('canvas');
+    out.width = tw;
+    out.height = th;
+    g = out.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(cur, 0, 0, tw, th);
+    out.pad = 0;
+    return out;
+}
+
+function chefeFrame(i) {
+    const im = CHEFE_IMGS[i];
+    if (!im.complete || im.naturalWidth === 0) return null;
+    if (!CHEFE_CACHE[i]) {
+        const th = CHEFE_DRAW_H;
+        const tw = Math.round(th * CHEFE_CROP.w / CHEFE_CROP.h);
+        CHEFE_CACHE[i] = scaledCrop(im, CHEFE_CROP, tw, th);
+    }
+    return CHEFE_CACHE[i];
+}
+
+// --- Tia (parente chato) em imagens (img/tia): 3 quadros de caminhada ---
+const TIA_IMGS = ['tia-frame-1', 'tia-frame-2', 'tia-frame-3'].map(n => {
+    const im = new Image();
+    im.src = 'img/tia/' + n + '.png';
+    return im;
+});
+const TIA_WALK_SEQ = [0, 1, 2, 1];
+const TIA_CROP = { x: 190, y: 26, w: 504, h: 850 };       // área útil comum aos 3 quadros
+const TIA_DRAW_H = 64;
+const TIA_FACES_RIGHT = true;                              // se ela andar de costas, troque para false
+const TIA_CACHE = {};
+
+function tiaFrame(i) {
+    const im = TIA_IMGS[i];
+    if (!im.complete || im.naturalWidth === 0) return null;
+    if (!TIA_CACHE[i]) {
+        const th = TIA_DRAW_H;
+        const tw = Math.round(th * TIA_CROP.w / TIA_CROP.h);
+        TIA_CACHE[i] = scaledCrop(im, TIA_CROP, tw, th);
+    }
+    return TIA_CACHE[i];
+}
+
+// --- Boleto em imagens (img/boleto): 3 quadros ---
+const BOLETO_IMGS = ['boleto-frame-1', 'boleto-frame-2', 'boleto-frame-3'].map(n => {
+    const im = new Image();
+    im.src = 'img/boleto/' + n + '.png';
+    return im;
+});
+const BOLETO_WALK_SEQ = [0, 1, 2, 1];
+const BOLETO_CROP = { x: 48, y: 18, w: 750, h: 816 };     // área útil comum aos 3 quadros (inclui o pulinho do quadro 2)
+const BOLETO_DRAW_H = 55;
+const BOLETO_FACES_RIGHT = true;                           // se ele andar "virado" ao contrário, troque para false
+const BOLETO_CACHE = {};
+
+function boletoFrame(i) {
+    const im = BOLETO_IMGS[i];
+    if (!im.complete || im.naturalWidth === 0) return null;
+    if (!BOLETO_CACHE[i]) {
+        const th = BOLETO_DRAW_H;
+        const tw = Math.round(th * BOLETO_CROP.w / BOLETO_CROP.h);
+        BOLETO_CACHE[i] = scaledCrop(im, BOLETO_CROP, tw, th);
+    }
+    return BOLETO_CACHE[i];
+}
 
 function enemySprite(type, walk) {
     if (type === 'boleto') {
@@ -1198,9 +1706,28 @@ function drawEnemy(c, e, frame, showBubble) {
     }
     c.save();
     if (e.flash > 0 && Math.floor(frame / 3) % 2) c.globalAlpha = 0.4;
-    blit(c, enemySprite(e.type, walk), cx, bottom - hop, flip, sx, sy);
+    let topPad = e.h;
+    let chefeImg = null;
+    let faceFlip = false;
+    const step = Math.floor(frame / 9 + e.x * 0.01);
+    if (e.type === 'chefe') {
+        chefeImg = chefeFrame(CHEFE_WALK_SEQ[step % CHEFE_WALK_SEQ.length]);
+        faceFlip = CHEFE_FACES_RIGHT ? e.vx < 0 : e.vx > 0;
+    } else if (e.type === 'parente') {
+        chefeImg = tiaFrame(TIA_WALK_SEQ[step % TIA_WALK_SEQ.length]);
+        faceFlip = TIA_FACES_RIGHT ? e.vx < 0 : e.vx > 0;
+    } else if (e.type === 'boleto') {
+        chefeImg = boletoFrame(BOLETO_WALK_SEQ[step % BOLETO_WALK_SEQ.length]);
+        faceFlip = BOLETO_FACES_RIGHT ? e.vx < 0 : e.vx > 0;
+    }
+    if (chefeImg) {
+        blit(c, chefeImg, cx, bottom, faceFlip, sx, sy);
+        topPad = chefeImg.height;
+    } else {
+        blit(c, enemySprite(e.type, walk), cx, bottom - hop, flip, sx, sy);
+    }
     // acessórios
-    if (e.deadT <= 0) {
+    if (e.deadT <= 0 && !chefeImg) {
         const dir = flip ? 1 : -1;
         if (e.type === 'chefe') {
             const bx = cx + dir * 28 - 8;
@@ -1224,7 +1751,7 @@ function drawEnemy(c, e, frame, showBubble) {
         }
     }
     c.restore();
-    if (showBubble && e.deadT <= 0) drawBubble(c, e.line, cx, bottom - e.h - 12);
+    if (showBubble && e.deadT <= 0) drawBubble(c, e.line, cx, bottom - topPad - 12);
 }
 
 // ==========================================
@@ -1254,34 +1781,74 @@ function drawBubble(c, text, cx, bottomY) {
 
 // Balão de fala com várias linhas. O tamanho usa o texto completo,
 // então o balão não muda enquanto o texto é digitado.
-function drawSpeechBubble(c, fullText, typedCount, cx, bottomY) {
-    c.save();
+// opts: { name: 'VOCÊ', color: '#2f7fc4', frame: número do quadro }
+function drawSpeechBubble(c, fullText, typedCount, cx, bottomY, opts) {
+    opts = opts || {};
+    const accent = opts.color || '#c9184a';
     const sc = TEXT_SCALE;
+    c.save();
     c.font = Math.round(10 * sc) + 'px "Press Start 2P", monospace';
     c.textAlign = 'left';
     c.textBaseline = 'top';
-    const lines = wrapText(c, fullText, 230 * sc);
-    const lineH = Math.round(16 * sc);
+    const lines = wrapText(c, fullText, 190 * sc);
+    const lineH = Math.round(17 * sc);
     let textW = 0;
     lines.forEach(l => { textW = Math.max(textW, c.measureText(l).width); });
-    const w = Math.ceil(textW) + 24;
-    const h = lines.length * lineH + 16;
+    const w = Math.ceil(textW) + 28;
+    const h = lines.length * lineH + 22;
+    const bob = opts.frame ? Math.round(Math.sin(opts.frame * 0.07)) : 0;
     const x = Math.round(cx - w / 2);
-    const y = Math.round(bottomY - h - 10);
-    rect(c, x - 2, y - 2, w + 4, h + 4, OUTLINE);
-    rect(c, x, y, w, h, '#fffdf6');
-    // rabinho do balão apontando para quem fala
-    rect(c, cx - 6, y + h + 2, 12, 4, OUTLINE);
-    rect(c, cx - 3, y + h + 6, 6, 4, OUTLINE);
-    rect(c, cx - 4, y + h, 8, 4, '#fffdf6');
-    rect(c, cx - 1, y + h + 4, 2, 3, '#fffdf6');
+    const y = Math.round(bottomY - h - 12 + bob);
+    const fill = '#fffdf6';
+
+    // sombra suave
+    rect(c, x + 3, y + 4, w, h, 'rgba(26, 15, 31, 0.28)');
+    // contorno e preenchimento com cantos cortados (pixel art)
+    rect(c, x - 2, y + 2, w + 4, h - 4, OUTLINE);
+    rect(c, x + 2, y - 2, w - 4, h + 4, OUTLINE);
+    rect(c, x, y, w, h, OUTLINE);
+    rect(c, x, y + 2, w, h - 4, fill);
+    rect(c, x + 2, y, w - 4, h, fill);
+    // faixa colorida no topo, com a cor de quem fala
+    rect(c, x + 2, y, w - 4, 5, accent);
+    rect(c, x + 2, y + 5, w - 4, 2, 'rgba(26, 15, 31, 0.12)');
+    // rabinho apontando para quem fala (a ponta fica em bottomY - 4)
+    rect(c, cx - 7, y + h - 2, 14, 4, OUTLINE);
+    rect(c, cx - 5, y + h + 2, 10, 4, OUTLINE);
+    rect(c, cx - 3, y + h + 6, 6, 3, OUTLINE);
+    rect(c, cx - 5, y + h - 2, 10, 4, fill);
+    rect(c, cx - 3, y + h + 2, 6, 3, fill);
+    rect(c, cx - 1, y + h + 5, 2, 2, fill);
+
+    // texto
     c.fillStyle = '#2a1520';
     let left = typedCount;
     lines.forEach((ln, i) => {
         const part = ln.slice(0, Math.max(0, left));
         left -= ln.length + 1;
-        c.fillText(part, x + 12, y + 9 + i * lineH);
+        c.fillText(part, x + 14, y + 13 + i * lineH);
     });
+
+    // marcador piscando quando a fala termina
+    if (opts.frame && typedCount >= fullText.length && Math.floor(opts.frame / 14) % 2 === 0) {
+        rect(c, x + w - 18, y + h - 12, 8, 2, accent);
+        rect(c, x + w - 16, y + h - 10, 4, 2, accent);
+        rect(c, x + w - 15, y + h - 8, 2, 2, accent);
+    }
+
+    // etiqueta com o nome de quem fala
+    if (opts.name) {
+        c.font = Math.round(8 * sc) + 'px "Press Start 2P", monospace';
+        const tw = Math.ceil(c.measureText(opts.name).width) + 14;
+        const th = Math.round(14 * sc);
+        const tx = x + 8;
+        const ty = y - th + 1;
+        rect(c, tx - 2, ty - 2, tw + 4, th + 4, OUTLINE);
+        rect(c, tx, ty, tw, th, accent);
+        rect(c, tx, ty, tw, 2, 'rgba(255, 255, 255, 0.3)');
+        c.fillStyle = '#ffffff';
+        c.fillText(opts.name, tx + 7, ty + Math.round((th - 8 * sc) / 2) + 1);
+    }
     c.restore();
 }
 
