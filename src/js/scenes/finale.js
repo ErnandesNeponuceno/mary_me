@@ -1,0 +1,147 @@
+/**
+ * MARRY ME - Cena final: pedido de casamento (fase 1) e comemoração (fase 2).
+ */
+
+function proposalScript() { return LEVELS[currentPhase].finale.script; }
+
+const PROPOSAL_KNEEL = 100;
+
+
+// O "SIM!" acontece na hora da última fala do roteiro da fase; a cena termina 250 quadros depois.
+function proposalYes() {
+    const s = proposalScript();
+    return s[s.length - 1].t;
+}
+
+function proposalEnd() { return proposalYes() + 250; }
+
+function startProposal() {
+    gameState = 'PROPOSAL';
+    proposalTimer = 0;
+    player.vx = 0;
+    bride.vx = 0;
+    bride.vy = 0;
+    bride.facing = -1;
+    bride.pose = 'idle';
+    bride.speechText = '';
+    player.x = Math.max(0, bride.x - 64);
+    player.y = bride.y;
+    player.vy = 0;
+    player.facing = 1;
+    player.pose = 'idle';
+    player.power = 0;
+    projectiles = [];
+    hudEl.style.opacity = '0';
+    powerBadge.classList.add('hidden');
+    spawnParticles(bride.x + 19, bride.y - 10, 'red', 10, 'heart', { speed: 5, g: -0.02 });
+}
+
+function updateProposal() {
+    proposalTimer++;
+    const t = proposalTimer;
+    const midX = (player.x + bride.x) / 2 + 19;
+
+    // Câmera centraliza o casal
+    const targetCam = midX - width / 2;
+    cameraX += (targetCam - cameraX) * 0.06;
+    cameraX = Math.max(0, Math.min(cameraX, LEVEL_LENGTH + 520 - width));
+
+    if (t === 1) playSound('proposal');
+
+    if (t < PROPOSAL_KNEEL) {
+        player.pose = 'idle';
+        player.expr = 'normal';
+        bride.expr = 'surprised';
+    } else if (t < proposalYes()) {
+        if (LEVELS[currentPhase].finale.kneel) {
+            player.pose = 'kneel';
+            player.ringBox = true;
+            player.expr = 'blush';
+        } else {
+            // fase 2: o pedido já foi aceito, então ninguém se ajoelha
+            player.pose = 'idle';
+            player.expr = 'blush';
+        }
+        bride.expr = t < 330 ? 'blush' : 'surprised';
+    } else {
+        if (!proposalCelebrated) {
+            proposalCelebrated = true;
+            player.pose = 'happy';
+            player.ringBox = false;
+            player.expr = 'joy';
+            bride.pose = 'happy';
+            bride.expr = 'joy';
+            bride.noBouquet = true;
+            playSound('win');
+            spawnParticles(midX, bride.y, 'red', 24, 'heart', { speed: 10, g: -0.03 });
+        }
+        // Os dois se aproximam e pulam de alegria
+        const targetX = bride.x - 34;
+        player.x += (targetX - player.x) * 0.08;
+        bride.hop = Math.abs(Math.sin(t * 0.16)) * 12;
+        player.hop = Math.abs(Math.sin(t * 0.16 + 0.6)) * 12;
+    }
+
+    // Efeitos
+    if (t < proposalYes()) {
+        if (t % 24 === 0) {
+            spawnParticles(midX + (Math.random() - 0.5) * 70, bride.y - 10, Math.random() < 0.5 ? 'pink' : 'red', 1, 'heart', { speed: 1.5, g: -0.02 });
+        }
+        if (LEVELS[currentPhase].finale.kneel && t >= PROPOSAL_KNEEL && t % 12 === 0) {
+            spawnParticles(player.x + player.w / 2 + 28, player.y + 34, '#fff3b8', 1, 'spark', { speed: 3, g: 0 });
+        }
+    } else {
+        if (t % 16 === 0) {
+            spawnFirework(midX + (Math.random() - 0.5) * 560, GROUND_Y - 360 + Math.random() * 120);
+        }
+        if (t < proposalEnd() - 40) spawnConfetti(2, GROUND_Y - 330);
+        if (t % 9 === 0) {
+            spawnParticles(midX + (Math.random() - 0.5) * 100, bride.y - 30, Math.random() < 0.5 ? 'pink' : 'gold', 1, 'heart', { speed: 3, g: -0.04 });
+        }
+    }
+
+    updateParticles();
+    if (t >= proposalEnd()) {
+        endGame(true);
+    }
+}
+
+function drawFinaleOverlay() {
+    const t = proposalTimer;
+
+    // Vinheta rosada: só as bordas escurecem, o centro (casal) fica limpo
+    const k = easeOut(t / 90);
+    const vx = Math.min(width - 200, Math.max(200, (player.x + bride.x) / 2 + 19 - cameraX));
+    const vg = ctx.createRadialGradient(vx, 380, 120, vx, 380, 620);
+    vg.addColorStop(0, 'rgba(120, 20, 80, 0)');
+    vg.addColorStop(0.6, `rgba(150, 30, 100, ${0.18 * k})`);
+    vg.addColorStop(1, `rgba(90, 10, 70, ${0.55 * k})`);
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, width, height);
+
+    // Clarão no "SIM!"
+    if (t >= proposalYes() && t < proposalYes() + 24) {
+        ctx.fillStyle = `rgba(255,255,255,${1 - (t - proposalYes()) / 24})`;
+        ctx.fillRect(0, 0, width, height);
+    }
+
+    if (gameState === 'PROPOSAL') {
+        if (t >= proposalYes() + 10) {
+            const title = LEVELS[currentPhase].finale.title(selectedCouple);
+            const pulse = 1 + Math.sin(t * 0.15) * 0.06;
+            ctx.save();
+            ctx.translate(width / 2, 130);
+            ctx.scale(pulse, pulse);
+            drawOutlinedText(ctx, title, 0, 0, 30, '#ffffff', '#c9184a');
+            ctx.restore();
+        }
+        if (t > 60) {
+            ctx.save();
+            ctx.font = '8px "Press Start 2P", monospace';
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#b9c1ff';
+            ctx.fillText('ENTER: PULAR', width - 16, height - 20);
+            ctx.restore();
+        }
+    }
+}

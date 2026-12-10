@@ -58,6 +58,11 @@ function playSound(type) {
         } else if (type === 'stomp') {
             note('C3', '16n', now);
             note('G3', '16n', now + 0.04);
+        } else if (type === 'fire') {
+            note('E3', '16n', now);
+            note('A2', '8n', now + 0.06);
+        } else if (type === 'charge') {
+            ['C4', 'E4', 'G4'].forEach((n, i) => note(n, '32n', now + i * 0.07));
         } else if (type === 'bouquet') {
             ['C5', 'E5', 'G5', 'C6', 'E6', 'G6'].forEach((n, i) => note(n, '16n', now + i * 0.06));
         } else if (type === 'life') {

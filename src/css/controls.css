@@ -1,0 +1,106 @@
+/* MARRY ME - Botões de controle (esquerda, direita, pular, poder) e dica de teclado. */
+
+/* ---------- Controles (gamepad) ---------- */
+#controls-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    max-width: 1104px;
+    margin-top: 14px;
+    padding: 0 10px;
+    gap: 15px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    touch-action: none;
+}
+
+#controls-bar .controls-hint {
+    flex: 1;
+    min-width: 0;
+}
+
+.dpad-group,
+.action-group {
+    flex-shrink: 0;
+}
+
+.dpad-group,
+.action-group {
+    display: flex;
+    gap: 12px;
+}
+
+/* Botões de imagem (cima, esquerda, direita, poder) */
+.ctrl-btn {
+    --btn-size: 63px;
+    width: var(--btn-size);
+    height: var(--btn-size);
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.06s steps(2), filter 0.06s;
+}
+
+.ctrl-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    -webkit-user-drag: none;
+    filter: drop-shadow(0 3px 0 rgba(5, 6, 28, 0.8));
+}
+
+.ctrl-btn:active,
+.ctrl-btn.pressed {
+    transform: translateY(3px) scale(0.94);
+    filter: brightness(1.25);
+}
+
+/* Moldura rosa do botão de poder */
+.btn-throw {
+    padding: 5px;
+    background: linear-gradient(180deg, #ff6f91 0%, #c9184a 100%);
+    border: 3px solid var(--win-border);
+    border-radius: 6px;
+    box-shadow:
+        inset 0 0 0 2px rgba(255, 255, 255, 0.25),
+        0 0 0 3px var(--win-outline),
+        0 5px 0 3px var(--win-outline);
+}
+
+.btn-throw img {
+    filter: none;
+}
+
+.btn-throw:active,
+.btn-throw.pressed {
+    box-shadow:
+        inset 0 0 0 2px rgba(255, 255, 255, 0.25),
+        0 0 0 3px var(--win-outline),
+        0 1px 0 3px var(--win-outline);
+}
+
+.ctrl-btn:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+.controls-hint {
+    font-size: 0.5rem;
+    line-height: 1.9;
+    color: var(--text-dim);
+    text-align: center;
+    display: none;
+}
+
+@media (min-width: 768px) and (pointer: fine) {
+    .controls-hint {
+        display: block;
+    }
+}

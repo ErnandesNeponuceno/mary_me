@@ -2,7 +2,7 @@
 
 Jogo de plataforma 2D em pixel art, com visual de RPG clássico e clima romântico. Você corre até o seu amor, desvia de boletos, chefes e parentes chatos, coleta alianças e faz o pedido de casamento no final.
 
-Feito com HTML, CSS e JavaScript puro. Os gráficos são desenhados por código e o som é sintetizado, então não há imagens nem áudios externos.
+Feito com HTML, CSS e JavaScript puro. Os personagens, vilões, itens, vegetação e construções usam imagens em pixel art (pasta `src/img`), e alguns desenhos ficam por código, como o cartão de crédito e a bola de fogo. O som é sintetizado, sem arquivos de áudio.
 
 ## Como jogar
 
@@ -40,13 +40,28 @@ A internet é necessária só para carregar a fonte (Google Fonts) e o Tone.js (
 
 | Vilão | Pontos | Resistência |
 |-------|--------|-------------|
-| Boleto | 200 | 1 golpe |
+| Boleto (fase 1) | 200 | 1 golpe |
+| Cartão de crédito (fase 2) | 300 | 1 golpe (atira bolas de fogo) |
 | Parente chato | 300 | 1 golpe (dá pulinhos e solta frases como "Vai convidar seu primo?") |
 | Chefe de trabalho | 500 | 2 golpes |
 
 ### Pontuação
 
 Além dos pontos por aliança e vilão, cada vida que sobrar ao final vale **1.000 pontos** de bônus.
+
+## Fase 2
+
+Depois da comemoração da fase 1, o jogo pergunta se você quer jogar a Fase 2 ou sair.
+
+- **História:** o pedido já foi aceito. Agora é hora de economizar para a festa, e o encontro no fim é para comemorar que deu certo.
+- **Novo vilão:** o **cartão de crédito** (no lugar do boleto). Ele para, carrega e atira uma **bola de fogo** em linha reta quando você chega perto, e depois espera um pouco antes do próximo tiro. Dá para pular a bola, apagá-la com um beijo, ou ficar imune com o buquê. Derrota-se com o pisão ou com o beijo.
+- **Parceiro(a):** espera na frente do castelo, em vez de correr na sua frente.
+- **Vidas e pontos continuam** da fase 1.
+- **Derrotas:**
+  - na fase 1, você recomeça o jogo do zero;
+  - na fase 2, você recomeça a fase 2 com 3 vidas (mantendo os pontos que trouxe);
+  - se perder de novo na fase 2, o jogo volta ao início.
+- **Visual:** o cenário da fase 2 é um entardecer mais tardio, com estrelas.
 
 ## Cena final
 
@@ -57,27 +72,35 @@ Ao alcançar o seu amor, a câmera dá zoom e uma vinheta rosada fecha o foco no
 ```
 mary me/
 ├── README.md
-├── mary_me_o_jogo (1).html   # versão original, em um único arquivo
+├── tools/
+│   └── check.js              # verificação automática: node tools/check.js
 └── src/
-    ├── index.html            # estrutura da página, HUD e telas
-    ├── css/
-    │   └── style.css         # estilo RPG clássico (janelas, botões, HUD)
+    ├── index.html            # estrutura da página e lista (em ordem) dos scripts e estilos
+    ├── css/                  # estilos por assunto: base, hud, screens, controls, mobile, loading, start-screen
+    ├── img/                  # imagens: personagens, vilões, vegetação, construções, botões, capa
     └── js/
-        ├── audio.js          # sons sintetizados com Tone.js
-        ├── sprites.js        # cenário, personagens, itens, vilões e efeitos
-        └── game.js           # física, fase, regras, câmera e cena final
+        ├── core/             # config (constantes), utils, canvas, state, input, assets (pré-carregamento), audio
+        ├── levels/           # SÓ DADOS DAS FASES: index.js, fase1.js, fase2.js
+        ├── world/            # vegetation, scenery (céu e paralaxe), decorations, terrain (chão e água), castle
+        ├── entities/         # items, characters, character-fallback, enemy-art, enemies, effects, particles, combat
+        ├── scenes/           # level-loader (monta a fase), play (partida), finale (pedido/festa), render (desenho)
+        ├── ui/               # dom, hud, dialogs (balões), screens (telas e fluxo)
+        └── main.js           # ponto de entrada
 ```
 
-Os scripts são carregados nesta ordem: `audio.js`, `sprites.js` e `game.js`.
+O jogo usa scripts comuns (sem módulos), então basta abrir `src/index.html`. **A ordem dos scripts no
+`index.html` importa**: cada grupo usa o que foi carregado antes dele.
 
-## Personalizando
+### Como criar uma fase nova
+1. Copie `js/levels/fase2.js` para `fase3.js` e mude `LEVELS[2]` para `LEVELS[3]`.
+2. Ajuste os dados: terreno (`ground`, com `lift` para degraus e colinas), plataformas (`plats`), itens
+   (`items`), vilões (`enemies`), semente e tema do cenário (`seed`, `theme`), comportamento do(a)
+   parceiro(a) (`brideMode`: `'chase'` corre na frente, `'wait'` espera) e o final (`finale`).
+3. Inclua `<script src="js/levels/fase3.js"></script>` no `index.html`, depois da fase 2.
+4. Rode `node tools/check.js` para conferir que todas as plataformas são alcançáveis.
 
-- **Fase:** em `game.js`, a função `resetGame` define o chão (com a altura de cada trecho em `lift`, que forma degraus e colinas), os buracos, as plataformas, as alianças, os itens e a posição dos vilões. O comprimento da fase está em `LEVEL_W`, no `sprites.js`.
-- **Duração do poder do buquê:** constante `POWER_DURATION` em `game.js`.
-- **Frases dos vilões:** `ENEMY_DEFS`, em `sprites.js`.
-- **Cores e elementos do cenário:** `initScenery` e as funções `draw...` em `sprites.js`.
-- **Aparência da interface:** variáveis CSS no início de `style.css`.
-
+A regra de progressão entre fases (continuar, derrotas) ainda está específica das fases 1 e 2, em
+`js/ui/screens.js`.
 ## Tecnologias
 
 - HTML5 Canvas

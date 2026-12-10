@@ -1,0 +1,128 @@
+/* MARRY ME - Variáveis, reset, corpo da página, título, moldura do jogo e janelas estilo RPG. */
+
+:root {
+    /* Janelas estilo RPG 16-bit */
+    --win-top: #2a3cc0;
+    --win-bot: #0c1458;
+    --win-border: #f2eedd;
+    --win-border-shade: #8f8fc4;
+    --win-inner: #5b6ce8;
+    --win-outline: #05061c;
+
+    /* Cores do tema */
+    --pink: #ff6f91;
+    --pink-dark: #c9184a;
+    --gold: #ffd166;
+    --gold-dark: #b8860b;
+    --text-light: #f8f4e6;
+    --text-dim: #b9c1ff;
+    --stone: #7d746c;
+    --stone-dark: #3b3430;
+    --wood: #6b4226;
+    --wood-dark: #3a2314;
+
+    --pixel-font: 'Press Start 2P', 'Courier New', monospace;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+body {
+    /* Fundo de masmorra: padrão quadriculado de pedra escura */
+    background-color: #120c1c;
+    background-image:
+        linear-gradient(45deg, #1a1226 25%, transparent 25%, transparent 75%, #1a1226 75%),
+        linear-gradient(45deg, #1a1226 25%, transparent 25%, transparent 75%, #1a1226 75%);
+    background-size: 32px 32px;
+    background-position: 0 0, 16px 16px;
+    color: var(--text-light);
+    font-family: var(--pixel-font);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    /* dvh = altura visível real no celular (descontando a barra do navegador) */
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+             max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    image-rendering: pixelated;
+}
+
+/* ---------- Título ---------- */
+header {
+    text-align: center;
+    margin-bottom: 8px;
+    z-index: 10;
+}
+
+h1 {
+    font-family: var(--pixel-font);
+    font-size: clamp(1.1rem, 3.4vw, 2rem);
+    font-weight: normal;
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-shadow:
+        3px 3px 0 var(--pink-dark),
+        6px 6px 0 var(--win-outline);
+    animation: titleBob 1.6s steps(4) infinite;
+}
+
+@keyframes titleBob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+}
+
+/* ---------- Moldura do jogo ---------- */
+#game-wrapper {
+    position: relative;
+    /* Espaço reservado para título e controles; o jogo ocupa o resto
+       mantendo 16:9, sem esticar nem cortar o canvas */
+    --chrome: 175px;
+    width: min(100%, 1104px, calc((100vh - var(--chrome)) * 16 / 9));
+    width: min(100%, 1104px, calc((100dvh - var(--chrome)) * 16 / 9));
+    aspect-ratio: 16 / 9;
+    flex-shrink: 0;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #f2a7a5;
+    box-shadow:
+        0 0 0 4px var(--win-border),
+        0 0 0 8px var(--win-border-shade),
+        0 0 0 12px var(--win-outline),
+        0 18px 40px rgba(0, 0, 0, 0.7);
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
+/* ---------- Janelas RPG (HUD, menus, painéis) ---------- */
+.rpg-window,
+.hud-badge,
+#power-badge,
+#love-progress-container,
+.overlay-screen,
+.couple-card {
+    background: linear-gradient(180deg, var(--win-top) 0%, var(--win-bot) 100%);
+    border: 3px solid var(--win-border);
+    border-radius: 6px;
+    box-shadow:
+        inset 0 0 0 2px var(--win-inner),
+        0 0 0 3px var(--win-outline),
+        4px 4px 0 3px rgba(0, 0, 0, 0.35);
+}

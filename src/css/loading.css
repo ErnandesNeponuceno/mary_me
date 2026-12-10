@@ -1,0 +1,73 @@
+/* MARRY ME - Capa de carregamento. */
+
+/* ==========================================================
+   CAPA DE CARREGAMENTO
+   ========================================================== */
+
+#loading-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    background: linear-gradient(180deg, #e58aa7 0%, #f4a8a8 40%, #f9c79c 75%, #fdeec0 100%);
+    transition: opacity 0.45s ease;
+}
+
+#loading-screen.fade-out {
+    opacity: 0;
+    pointer-events: none;
+}
+
+#loading-screen .loading-icons {
+    font-size: clamp(1.4rem, 5vw, 2.6rem);
+    margin-bottom: 10px;
+    animation: iconHop 0.8s steps(2) infinite alternate;
+}
+
+#loading-screen h2 {
+    font-family: var(--pixel-font);
+    font-weight: normal;
+    font-size: clamp(1.1rem, 4.5vw, 2.4rem);
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-shadow: 3px 3px 0 var(--pink-dark), 6px 6px 0 var(--win-outline);
+    margin-bottom: 12px;
+}
+
+#loading-screen p {
+    font-family: var(--pixel-font);
+    font-size: clamp(0.45rem, 1.5vw, 0.75rem);
+    color: #ffffff;
+    text-shadow: 2px 2px 0 var(--win-outline);
+    margin-bottom: 14px;
+}
+
+#loading-bar {
+    width: min(60%, 360px);
+    height: 16px;
+    background: #05061c;
+    border: 3px solid var(--win-border);
+    box-shadow: 0 0 0 3px var(--win-outline);
+    position: relative;
+    overflow: hidden;
+}
+
+#loading-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(5, 6, 28, 0.55) 9px 11px);
+    pointer-events: none;
+}
+
+#loading-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(180deg, #ffb3c6 0%, #ff4d7d 45%, #c9184a 100%);
+    transition: width 0.15s linear;
+}
