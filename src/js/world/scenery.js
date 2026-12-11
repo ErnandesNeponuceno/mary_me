@@ -20,6 +20,97 @@ const CLOUD_PINK = { w: '#ffe4e8', m: '#f9c6cf', s: '#eaa2b4' };
 
 const CLOUD_GOLD = { w: '#fff6d2', m: '#fbe3a6', s: '#f2c98a' };
 
+// --- Nuvens em imagem (img/ceu): 5 formas neutras, tingidas pelo código conforme a camada e o tema ---
+const NUVEM_IMGS = [1, 2, 3, 4, 5].map(n => {
+    const im = new Image();
+    im.src = 'img/ceu/nuvem-' + n + '.png';
+    return im;
+});
+
+// área útil de cada imagem de 512x256 (sem a margem transparente)
+const NUVEM_CROPS = [
+    { x: 126, y: 70,  w: 260, h: 116 },
+    { x: 62,  y: 54,  w: 386, h: 148 },
+    { x: 18,  y: 82,  w: 474, h: 90 },
+    { x: 46,  y: 38,  w: 420, h: 178 },
+    { x: 22,  y: 78,  w: 466, h: 100 }
+];
+
+// cor aplicada por cima: hi = nuvens altas, lo = nuvens perto do horizonte
+const CLOUD_TINTS = {
+    day:   { hi: 'rgba(255, 170, 190, 0.55)', lo: 'rgba(255, 205, 120, 0.55)' },
+    dusk:  { hi: 'rgba(190, 120, 200, 0.55)', lo: 'rgba(255, 170, 130, 0.55)' },
+    night: { hi: 'rgba(80, 95, 175, 0.55)',   lo: 'rgba(110, 115, 190, 0.5)' }
+};
+
+// --- Sol e lua em imagem (img/ceu) ---
+const SOL_IMG = new Image();
+
+SOL_IMG.src = 'img/ceu/sol.png';
+
+const LUA_IMG = new Image();
+
+LUA_IMG.src = 'img/ceu/lua.png';
+
+const SOL_CROP = { x: 120, y: 120, w: 784, h: 784 };      // imagem de 1024 px
+
+const LUA_CROP = { x: 96, y: 96, w: 830, h: 846 };
+
+const SOL_DRAW = 100;
+
+// transparência do sol: 1 = totalmente visível, menor = mais apagado ao fundo
+const SOL_ALPHA = 0.5;
+
+const LUA_DRAW_H = 80;
+
+const CEU_CACHE = {};
+
+// Sol (tingido de laranja no entardecer) e lua, reduzidos e guardados em cache
+function sunImage() {
+    if (!SOL_IMG.complete || SOL_IMG.naturalWidth === 0) return null;
+    const dusk = sceneTheme === 'dusk';
+    const key = 'sol_' + (dusk ? 'dusk' : 'day');
+    if (!CEU_CACHE[key]) {
+        const cv = scaledCrop(SOL_IMG, SOL_CROP, SOL_DRAW, SOL_DRAW);
+        if (dusk) {
+            const g = cv.getContext('2d');
+            g.globalCompositeOperation = 'source-atop';
+            g.fillStyle = 'rgba(255, 140, 60, 0.4)';
+            g.fillRect(0, 0, SOL_DRAW, SOL_DRAW);
+        }
+        CEU_CACHE[key] = cv;
+    }
+    return CEU_CACHE[key];
+}
+
+function moonImage() {
+    if (!LUA_IMG.complete || LUA_IMG.naturalWidth === 0) return null;
+    if (!CEU_CACHE.lua) {
+        CEU_CACHE.lua = scaledCrop(LUA_IMG, LUA_CROP, Math.round(LUA_DRAW_H * LUA_CROP.w / LUA_CROP.h), LUA_DRAW_H);
+    }
+    return CEU_CACHE.lua;
+}
+
+const NUVEM_CACHE = {};
+
+function nuvemImage(cl) {
+    const im = NUVEM_IMGS[cl.shape];
+    if (!im.complete || im.naturalWidth === 0) return null;
+    const key = cl.shape + '_' + cl.h + '_' + (cl.gold ? 'g' : 'p') + '_' + sceneTheme;
+    if (!NUVEM_CACHE[key]) {
+        const crop = NUVEM_CROPS[cl.shape];
+        const w = Math.round(cl.h * crop.w / crop.h);
+        const cv = scaledCrop(im, crop, w, cl.h);
+        const g = cv.getContext('2d');
+        const t = CLOUD_TINTS[sceneTheme] || CLOUD_TINTS.day;
+        g.globalCompositeOperation = 'source-atop';
+        g.fillStyle = cl.gold ? t.lo : t.hi;
+        g.fillRect(0, 0, w, cl.h);
+        NUVEM_CACHE[key] = cv;
+    }
+    return NUVEM_CACHE[key];
+}
+
 let SCN = null;
 
 let sceneTheme = 'day'; // 'day' (fase 1) ou 'dusk' (fase 2)
@@ -30,10 +121,12 @@ function initScenery(seed) {
 
     // Nuvens: rosadas no alto (lentas) e douradas perto do horizonte
     for (let i = 0; i < 26; i++) {
-        SCN.clouds.push({ x: i * 340 + r() * 200, y: 25 + r() * 110, u: 4 + Math.floor(r() * 4), f: 0.08, gold: false });
+        SCN.clouds.push({ x: i * 340 + r() * 200, y: 25 + r() * 110, u: 4 + Math.floor(r() * 4), f: 0.08, gold: false,
+            shape: Math.abs(hash(i * 17 + 3)) % 5, h: [34, 42, 50][(Math.abs(hash(i * 17 + 3)) >>> 4) % 3], flip: (Math.abs(hash(i * 17 + 3)) >>> 8) % 2 === 1 });
     }
     for (let i = 0; i < 26; i++) {
-        SCN.clouds.push({ x: i * 330 + r() * 160, y: 250 + r() * 60, u: 6 + Math.floor(r() * 4), f: 0.2, gold: true });
+        SCN.clouds.push({ x: i * 330 + r() * 160, y: 250 + r() * 60, u: 6 + Math.floor(r() * 4), f: 0.2, gold: true,
+            shape: Math.abs(hash(i * 23 + 501)) % 5, h: [46, 56, 66][(Math.abs(hash(i * 23 + 501)) >>> 4) % 3], flip: (Math.abs(hash(i * 23 + 501)) >>> 8) % 2 === 1 });
     }
 
     // Camada média (0.5): árvores em flor, arcos de casamento e capelas
@@ -92,7 +185,38 @@ const SKY_BANDS_DUSK = [
     '#bb7092', '#cf8090', '#e0928f', '#eca58f', '#f4b995', '#f8cba0'
 ];
 
+const SKY_BANDS_NIGHT = [
+    '#434875', '#474d80', '#4c538d', '#515a99', '#5862a5', '#606baf',
+    '#6975b8', '#7580c0', '#828bc9', '#9199d1', '#a0a6d9', '#aeb3e0'
+];
+
+function drawNightSky(c, cameraX, frame) {
+    const bh = Math.ceil(SCREEN_H / SKY_BANDS_NIGHT.length);
+    SKY_BANDS_NIGHT.forEach((col, i) => rect(c, 0, i * bh, SCREEN_W, bh + 1, col));
+    for (let i = 0; i < 110; i++) {
+        const h = hash(i * 131 + 7);
+        const x = h % SCREEN_W;
+        const y = 6 + ((h >> 10) % 300);
+        if (Math.floor(frame / 20 + i) % 6 === 0) continue;
+        const big = i % 5 === 0;
+        rect(c, x, y, big ? 3 : 2, big ? 3 : 2, i % 2 ? '#ffffff' : '#cfe0ff');
+        if (big && Math.floor(frame / 16 + i) % 3 === 0) drawStar(c, x + 1, y + 1, 4, '#dfe9ff');
+    }
+    // lua
+    const mx = 700 - cameraX * 0.02;
+    drawGlow(c, mx, 110, 150, '#aab8ff', 0.5);
+    const moon = moonImage();
+    if (moon) { c.drawImage(moon, Math.round(mx - moon.width / 2), Math.round(110 - moon.height / 2)); return; }
+    rect(c, mx - 28, 82, 56, 56, '#f4f1dc');
+    rect(c, mx - 36, 90, 72, 40, '#f4f1dc');
+    rect(c, mx - 20, 74, 40, 72, '#f4f1dc');
+    rect(c, mx - 12, 96, 10, 10, '#d9d5bb');
+    rect(c, mx + 8, 112, 12, 12, '#d9d5bb');
+    rect(c, mx - 18, 118, 8, 8, '#d9d5bb');
+}
+
 function drawSkyAndSun(c, cameraX, frame) {
+    if (sceneTheme === 'night') { drawNightSky(c, cameraX, frame); return; }
     const dusk = sceneTheme === 'dusk';
     const bands = dusk ? SKY_BANDS_DUSK : SKY_BANDS;
     const bh = Math.ceil(SCREEN_H / bands.length);
@@ -109,7 +233,16 @@ function drawSkyAndSun(c, cameraX, frame) {
     }
     // Sol baixo e suave (na fase 2 é maior e mais alaranjado)
     const sx = 690 - cameraX * 0.02;
-    drawGlow(c, sx, 300, dusk ? 190 : 150, dusk ? '#ffb27a' : '#fff6c8', 0.7);
+    const sunY = dusk ? 345 : 300;   // na fase 2 o sol fica 15% mais baixo
+    drawGlow(c, sx, sunY, dusk ? 190 : 150, dusk ? '#ffb27a' : '#fff6c8', SOL_ALPHA);
+    const sun = sunImage();
+    if (sun) {
+        c.save();
+        c.globalAlpha = SOL_ALPHA;
+        c.drawImage(sun, Math.round(sx - sun.width / 2), Math.round(sunY - sun.height / 2));
+        c.restore();
+        return;
+    }
     const sunCol = dusk ? '#ffc17e' : '#fff3b8';
     rect(c, sx - 36, 264, 72, 72, sunCol);
     rect(c, sx - 48, 276, 96, 48, sunCol);
@@ -120,6 +253,20 @@ function drawClouds(c, cameraX, gold) {
     SCN.clouds.forEach(cl => {
         if (cl.gold !== gold) return;
         const x = cl.x - cameraX * cl.f;
+        const img = nuvemImage(cl);
+        if (img) {
+            if (x + img.width < 0 || x > SCREEN_W) return;
+            if (cl.flip) {
+                c.save();
+                c.translate(Math.round(x) + img.width, Math.round(cl.y));
+                c.scale(-1, 1);
+                c.drawImage(img, 0, 0);
+                c.restore();
+            } else {
+                c.drawImage(img, Math.round(x), Math.round(cl.y));
+            }
+            return;
+        }
         if (x < -220 || x > SCREEN_W + 40) return;
         const spr = makeSprite('cloud_' + (gold ? 'g' : 'p') + cl.u, CLOUD_ROWS, gold ? CLOUD_GOLD : CLOUD_PINK, cl.u, null);
         c.drawImage(spr, Math.round(x), Math.round(cl.y));
@@ -226,6 +373,12 @@ function drawScene(c, cameraX, frame) {
     // Fase 2: um véu roxo suave sobre o cenário distante, para parecer entardecer
     if (sceneTheme === 'dusk') {
         c.fillStyle = 'rgba(70, 30, 120, 0.16)';
+        c.fillRect(0, 0, SCREEN_W, SCREEN_H);
+    }
+
+    // Fase 3: azul escuro sobre o cenário distante
+    if (sceneTheme === 'night') {
+        c.fillStyle = 'rgba(20, 28, 90, 0.06)';
         c.fillRect(0, 0, SCREEN_W, SCREEN_H);
     }
 

@@ -102,6 +102,82 @@ function drawFireball(c, s, frame) {
     blit(c, spr, s.x, s.y + spr.height / 2 - spr.pad, s.vx < 0);
 }
 
+// Garrafa verde (desenhada por código). rot = inclinação em radianos
+function drawBottleShape(c, x, y, rot) {
+    c.save();
+    c.translate(Math.round(x), Math.round(y));
+    c.rotate(rot);
+    rect(c, -6, -9, 12, 21, OUTLINE);
+    rect(c, -4, -15, 8, 9, OUTLINE);
+    rect(c, -5, -8, 10, 19, '#2e8b57');
+    rect(c, -3, -14, 6, 8, '#2e8b57');
+    rect(c, -4, -7, 2, 15, '#6fd08c');
+    rect(c, -3, -15, 6, 3, '#d9c27a');
+    rect(c, -5, 1, 10, 5, '#f4e6c8');
+    c.restore();
+}
+
+// Garrafa em imagem (img/convidado): voando e estourando em 3 quadros
+const BOTTLE_FLY_IMG = new Image();
+
+BOTTLE_FLY_IMG.src = 'img/convidado/flying-bottle.png';
+
+const BOTTLE_BREAK_IMGS = [1, 2, 3].map(n => {
+    const im = new Image();
+    im.src = 'img/convidado/bottle-breaking-' + n + '.png';
+    return im;
+});
+
+const BOTTLE_FLY_CROP = { x: 523, y: 523, w: 1000, h: 1000 };    // imagem de 2048 px
+
+const BOTTLE_FLY_SIZE = 25;
+
+const BOTTLE_BREAK_CROP = { x: 184, y: 208, w: 640, h: 624 };    // imagens de 1024 px
+
+const BOTTLE_BREAK_H = 32;
+
+let BOTTLE_FLY_CANVAS = null;
+
+const BOTTLE_BREAK_CANVAS = {};
+
+function bottleFlyCanvas() {
+    if (!BOTTLE_FLY_IMG.complete || BOTTLE_FLY_IMG.naturalWidth === 0) return null;
+    if (!BOTTLE_FLY_CANVAS) BOTTLE_FLY_CANVAS = scaledCrop(BOTTLE_FLY_IMG, BOTTLE_FLY_CROP, BOTTLE_FLY_SIZE, BOTTLE_FLY_SIZE);
+    return BOTTLE_FLY_CANVAS;
+}
+
+function bottleBreakCanvas(i) {
+    const im = BOTTLE_BREAK_IMGS[i];
+    if (!im.complete || im.naturalWidth === 0) return null;
+    if (!BOTTLE_BREAK_CANVAS[i]) {
+        const th = BOTTLE_BREAK_H;
+        BOTTLE_BREAK_CANVAS[i] = scaledCrop(im, BOTTLE_BREAK_CROP, Math.round(th * BOTTLE_BREAK_CROP.w / BOTTLE_BREAK_CROP.h), th);
+    }
+    return BOTTLE_BREAK_CANVAS[i];
+}
+
+// Garrafa arremessada: gira no ar
+function drawBottle(c, b, frame) {
+    const img = bottleFlyCanvas();
+    if (!img) { drawBottleShape(c, b.x, b.y, b.rot); return; }
+    c.save();
+    c.translate(Math.round(b.x), Math.round(b.y));
+    c.rotate(b.rot);
+    c.drawImage(img, -img.width / 2, -img.height / 2);
+    c.restore();
+}
+
+// Garrafa estourando: 3 quadros curtos no ponto do impacto
+function drawBottleBursts(c, frame) {
+    for (let i = bottleBursts.length - 1; i >= 0; i--) {
+        const bb = bottleBursts[i];
+        const k = Math.floor((frame - bb.born) / 5);
+        if (k > 2) { bottleBursts.splice(i, 1); continue; }
+        const img = bottleBreakCanvas(k);
+        if (img) c.drawImage(img, Math.round(bb.x - img.width / 2), Math.round(bb.y - img.height / 2));
+    }
+}
+
 // Beijo/coração disparado pelo jogador
 function drawKiss(c, p, frame) {
     const pulse = 1 + Math.sin(frame * 0.4) * 0.15;

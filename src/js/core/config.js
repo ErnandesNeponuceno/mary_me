@@ -30,3 +30,7 @@ const CASTLE_X = LEVEL_LENGTH + 40;   // centro da porta do castelo
 const MAX_LIVES = 5;
 
 const POWER_DURATION = 600; // 10 segundos de Poder do Buquê
+
+const FREEZE_DURATION = 300; // 5 segundos: a câmera da fase 3 congela os vilões
+
+const BOTTLE_GRAVITY = 0.16; // garrafas do convidado: arco raso, bem mais leve que a gravidade do jogo

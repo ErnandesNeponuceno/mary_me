@@ -126,3 +126,24 @@ canvas {
         0 0 0 3px var(--win-outline),
         4px 4px 0 3px rgba(0, 0, 0, 0.35);
 }
+
+/* ---------- Ícones pequenos (no lugar dos emojis) ---------- */
+.emo {
+    height: 1.15em;
+    width: auto;
+    vertical-align: -0.2em;
+    pointer-events: none;
+    user-select: none;
+}
+
+.hud-emo {
+    height: 20px;
+}
+
+.icons,
+.story-icons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.15em;
+}

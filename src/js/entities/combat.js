@@ -41,7 +41,7 @@ function updateCardShooter(e) {
             enemyShots.push({ x: cx + dir * (e.w / 2 + 4), y: e.y + e.h * 0.45, vx: dir * 4.4, life: 220 });
             spawnParticles(cx + dir * (e.w / 2), e.y + e.h * 0.45, '#ffb347', 6, 'burst');
             playSound('fire');
-            e.cool = 170;
+            e.cool = 145;
         }
         return;
     }
@@ -74,4 +74,41 @@ function hurtEnemy(e) {
     popups.push({ x: e.x + e.w / 2, y: e.y - 6, text: 'AI!', color: '#ffffff', life: 40, maxLife: 40 });
     spawnParticles(e.x + e.w / 2, e.y + e.h / 3, '#ffffff', 8, 'burst');
     return false;
+}
+
+// Convidado inconveniente (fase 3): levanta uma garrafa e arremessa em direção ao jogador,
+// num arco raso. Depois de arremessar espera um pouco antes da próxima garrafa.
+function updateDrunkThrower(e) {
+    const cx = e.x + e.w / 2;
+    const dx = (player.x + player.w / 2) - cx;
+    if (e.charge > 0) {
+        e.charge--;
+        e.vx = Math.abs(e.vx) * (dx >= 0 ? 1 : -1); // encara o jogador enquanto levanta a garrafa
+        if (e.charge === 0) {
+            throwBottle(e, dx >= 0 ? 1 : -1);
+            e.cool = 150;
+        }
+        return;
+    }
+    if (e.cool > 0) { e.cool--; return; }
+    const onScreen = e.x > cameraX && e.x + e.w < cameraX + width;
+    const sameLevel = Math.abs((player.y + player.h / 2) - (e.y + e.h / 2)) < 170;
+    if (onScreen && sameLevel && Math.abs(dx) < 430) {
+        e.charge = 34;
+    }
+}
+
+// Mira onde o jogador está agora: a garrafa leva T quadros para chegar na altura dele
+function throwBottle(e, dir) {
+    const T = 38;
+    const x0 = e.x + e.w / 2 + dir * 14;
+    const y0 = e.y + 8;
+    const tx = player.x + player.w / 2;
+    const ty = player.y + player.h * 0.55;
+    let vx = (tx - x0) / T;
+    const mag = Math.min(7, Math.max(2.6, Math.abs(vx)));
+    vx = (vx >= 0 ? 1 : -1) * mag;
+    const vy = (ty - y0 - 0.5 * BOTTLE_GRAVITY * T * T) / T;
+    enemyBottles.push({ x: x0, y: y0, vx, vy, rot: 0, life: 220 });
+    playSound('throw');
 }

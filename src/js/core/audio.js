@@ -63,6 +63,17 @@ function playSound(type) {
             note('A2', '8n', now + 0.06);
         } else if (type === 'charge') {
             ['C4', 'E4', 'G4'].forEach((n, i) => note(n, '32n', now + i * 0.07));
+        } else if (type === 'shutter') {
+            note('C6', '64n', now);
+            note('G5', '32n', now + 0.05);
+            note('C5', '16n', now + 0.1);
+        } else if (type === 'throw') {
+            note('E3', '32n', now);
+            note('A3', '32n', now + 0.05);
+        } else if (type === 'glass') {
+            note('E6', '64n', now);
+            note('B6', '64n', now + 0.03);
+            note('G6', '64n', now + 0.06);
         } else if (type === 'bouquet') {
             ['C5', 'E5', 'G5', 'C6', 'E6', 'G6'].forEach((n, i) => note(n, '16n', now + i * 0.06));
         } else if (type === 'life') {

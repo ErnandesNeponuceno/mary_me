@@ -71,3 +71,11 @@ function updateParticles() {
         if (pp.life <= 0) popups.splice(i, 1);
     }
 }
+
+// Garrafa quebrando: cacos verdes e brilhos
+function breakBottle(x, y) {
+    bottleBursts.push({ x, y, born: frameCount });
+    spawnParticles(x, y, '#6fd08c', 10, 'burst', { speed: 7 });
+    spawnParticles(x, y, '#ffffff', 4, 'spark', { speed: 5, g: 0 });
+    playSound('glass');
+}

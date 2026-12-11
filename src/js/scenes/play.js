@@ -54,6 +54,8 @@ function update() {
             spawnParticles(player.x + player.w / 2, player.y + player.h / 2, Math.random() < 0.5 ? '#ff8fb1' : '#ffffff', 1, 'petal', { speed: 2, g: 0.05 });
         }
     }
+    if (player.freeze > 0) player.freeze--;   // câmera da fase 3: vilões parados
+    if (flashTimer > 0) flashTimer--;
 
     player.x += player.vx;
     if (player.x < 0) player.x = 0;
@@ -146,7 +148,7 @@ function update() {
         }
     } else {
         bride.vx = 0;
-        bride.speechText = currentPhase === 2 ? 'ESTOU ESPERANDO NA FESTA!' : 'ESTOU ESPERANDO NO ALTAR!';
+        bride.speechText = LEVELS[currentPhase].waitText;
     }
 
     bride.vy += GRAVITY;
@@ -201,6 +203,12 @@ function update() {
             addScore(300, item.x, item.y - 20, 'PODER DO BUQUÊ!', '#ff8fb1');
             playSound('bouquet');
             spawnParticles(item.x, item.y, '#ff8fb1', 14, 'petal', { speed: 9, g: 0.05 });
+        } else if (item.type === 'camera') {
+            player.freeze = FREEZE_DURATION;
+            flashTimer = 14;
+            addScore(300, item.x, item.y - 20, 'CLIQUE! TODOS PARADOS!', '#9ad8ff');
+            playSound('shutter');
+            spawnParticles(item.x, item.y, '#ffffff', 12, 'spark', { speed: 9, g: 0 });
         } else {
             if (player.lives < MAX_LIVES) {
                 player.lives++;
@@ -215,27 +223,33 @@ function update() {
     });
 
     // --- 6. VILÕES ---
+    // A câmera fotográfica (fase 3) deixa todos parados enquanto o efeito durar
+    const frozen = player.freeze > 0;
     enemies.forEach(enemy => {
         if (enemy.deadT > 0) enemy.deadT--;
         if (!enemy.alive) return;
         if (enemy.flash > 0) enemy.flash--;
         if (enemy.iframes > 0) enemy.iframes--;
 
-        // O cartão para para carregar o tiro; os outros vilões só patrulham
-        if (!(enemy.charge > 0)) {
-            enemy.x += enemy.vx;
-            if (enemy.x <= enemy.minX || enemy.x + enemy.w >= enemy.maxX) enemy.vx *= -1;
-        }
-        if (enemy.type === 'cartao') updateCardShooter(enemy);
+        enemy.frozen = frozen;
+        if (!frozen) {
+            // O cartão e o convidado param para mirar; os outros vilões só patrulham
+            if (!(enemy.charge > 0)) {
+                enemy.x += enemy.vx;
+                if (enemy.x <= enemy.minX || enemy.x + enemy.w >= enemy.maxX) enemy.vx *= -1;
+            }
+            if (enemy.type === 'cartao') updateCardShooter(enemy);
+            if (enemy.type === 'convidado') updateDrunkThrower(enemy);
 
-        // Parentes dão pulinhos enquanto reclamam
-        if (enemy.type === 'parente') {
-            enemy.vy += GRAVITY * 0.7;
-            enemy.y += enemy.vy;
-            if (enemy.y >= enemy.groundY - enemy.h) {
-                enemy.y = enemy.groundY - enemy.h;
-                enemy.vy = 0;
-                if (Math.random() < 0.012) enemy.vy = -8;
+            // Parentes dão pulinhos enquanto reclamam
+            if (enemy.type === 'parente') {
+                enemy.vy += GRAVITY * 0.7;
+                enemy.y += enemy.vy;
+                if (enemy.y >= enemy.groundY - enemy.h) {
+                    enemy.y = enemy.groundY - enemy.h;
+                    enemy.vy = 0;
+                    if (Math.random() < 0.012) enemy.vy = -8;
+                }
             }
         }
         // Balão de fala quando o jogador chega perto
@@ -248,6 +262,14 @@ function update() {
 
         if (enemy.iframes > 0 || !checkAABB(player, enemy)) return;
 
+        if (frozen) {
+            // parado: não machuca, mas ainda dá para pisar nele
+            if (player.vy > 0 && (player.y + player.h - player.vy) <= enemy.y + 16) {
+                hurtEnemy(enemy);
+                player.vy = -10.5;
+            }
+            return;
+        }
         if (player.power > 0) {
             enemy.hp = 1;
             hurtEnemy(enemy);
@@ -265,6 +287,7 @@ function update() {
     // --- 6b. BOLAS DE FOGO DOS CARTÕES ---
     for (let i = enemyShots.length - 1; i >= 0; i--) {
         const s = enemyShots[i];
+        if (frozen) continue;
         s.x += s.vx;
         s.life--;
         if (frameCount % 2 === 0) {
@@ -295,6 +318,43 @@ function update() {
         if (dead) {
             spawnImpact(s.x, s.y);
             enemyShots.splice(i, 1);
+        }
+    }
+
+    // --- 6c. GARRAFAS DO CONVIDADO INCONVENIENTE ---
+    for (let i = enemyBottles.length - 1; i >= 0; i--) {
+        const b = enemyBottles[i];
+        if (frozen) continue;
+        b.x += b.vx;
+        b.y += b.vy;
+        b.vy += BOTTLE_GRAVITY;
+        b.rot += 0.3 * (b.vx < 0 ? -1 : 1);
+        b.life--;
+        const box = { x: b.x - 7, y: b.y - 7, w: 14, h: 14 };
+        let dead = b.life <= 0 || b.y > height + 40;
+        // quebra no chão, num degrau ou numa plataforma
+        if (!dead) dead = platforms.some(p => checkAABB(box, p));
+        // acerta o jogador (o poder do buquê protege)
+        if (!dead && checkAABB(box, player)) {
+            dead = true;
+            if (player.power > 0) spawnParticles(b.x, b.y, '#ffffff', 6, 'spark', { speed: 5, g: 0 });
+            else damagePlayer('Uma garrafa de um convidado inconveniente acertou você!');
+        }
+        // o beijo do jogador também quebra a garrafa
+        if (!dead) {
+            for (const k of projectiles) {
+                if (k.life > 0 && Math.hypot(k.x - b.x, k.y - b.y) < 16) {
+                    k.life = 0;
+                    dead = true;
+                    addScore(50, b.x, b.y - 10);
+                    spawnParticles(b.x, b.y, 'pink', 3, 'heart');
+                    break;
+                }
+            }
+        }
+        if (dead) {
+            breakBottle(b.x, b.y);
+            enemyBottles.splice(i, 1);
         }
     }
 

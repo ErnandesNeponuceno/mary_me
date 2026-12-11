@@ -3,7 +3,7 @@
  */
 
 function allGameImages() {
-    return [CLOUD_IMG, BUQUE_IMG, IMPACT_IMG, ...ANEL_IMGS, ...CHEFE_IMGS, ...TIA_IMGS, ...BOLETO_IMGS,
+    return [CLOUD_IMG, ...NUVEM_IMGS, SOL_IMG, LUA_IMG, BUQUE_IMG, IMPACT_IMG, BOTTLE_FLY_IMG, ...BOTTLE_BREAK_IMGS, ...CONVIDADO_IMGS, ...CAMERA_IMGS, ...ANEL_IMGS, ...CHEFE_IMGS, ...TIA_IMGS, ...BOLETO_IMGS,
             ...CARTAO_IMGS, ...FIRE_IMGS,
             ...NOIVO_IMGS, ...JOG_IMGS, ...NOIVA2_IMGS, ...NOIVO2_IMGS, ...Object.values(VEG_IMGS)];
 }
@@ -27,11 +27,17 @@ async function preloadAssets(onProgress) {
     for (let i = 0; i < NOIVA2_IMGS.length; i++) tasks.push(() => noiva2Frame(i));
     for (let i = 0; i < NOIVO2_IMGS.length; i++) tasks.push(() => noivo2Frame(i));
     tasks.push(() => { for (let i = 0; i < 4; i++) anelFrame(i); buqueCanvas(); });
+    tasks.push(() => { enemySprite('convidado', 0); enemySprite('convidado', 1); cameraSprite();
+        for (let i = 0; i < CONVIDADO_IMGS.length; i++) convidadoFrame(i);
+        for (let i = 0; i < CAMERA_IMGS.length; i++) cameraImage(i);
+        bottleFlyCanvas(); for (let i = 0; i < 3; i++) bottleBreakCanvas(i); });
     tasks.push(() => { enemySprite('cartao', 0); enemySprite('cartao', 1); enemySprite('cartao', 2); });
     for (let i = 0; i < CARTAO_IMGS.length; i++) tasks.push(() => cartaoFrame(i));
     tasks.push(() => { for (let i = 0; i < FIRE_IMGS.length; i++) fireFrame(i); impactImage(); });
     tasks.push(() => { if (CLOUD_IMG.complete && CLOUD_IMG.naturalWidth) getCloudCanvas(150); });
+    tasks.push(() => { sunImage(); moonImage(); });
     if (SCN) {
+        SCN.clouds.forEach(cl => tasks.push(() => nuvemImage(cl)));
         const seen = {};
         const add = (key, h) => {
             const id = key + '@' + h;

@@ -6,6 +6,13 @@
 // O(a) parceiro(a) espera na frente do castelo, pois o pedido já foi aceito.
 LEVELS[2] = {
     name: 'FASE 2', seed: 2027, theme: 'dusk', brideMode: 'wait',
+    waitText: 'ESTOU ESPERANDO NA FESTA!',
+    win: {
+        title: () => 'FESTA GARANTIDA!',
+        icons: (couple) => { const h = coupleHeads(couple); return emojiImg(h[0]) + emojiImg('brinde') + emojiImg(h[1]); },
+        text: 'Vocês economizaram e vão fazer a festa dos sonhos!'
+    },
+    resetMessage: 'Cuidado com o cartão de crédito, ele pode acabar com os seus planos!',
     ground: [
         { start: 0,    end: 700,  lift: 0 },
         { start: 700,  end: 1000, lift: 48 },

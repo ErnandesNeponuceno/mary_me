@@ -63,6 +63,16 @@ Depois da comemoração da fase 1, o jogo pergunta se você quer jogar a Fase 2 
   - se perder de novo na fase 2, o jogo volta ao início.
 - **Visual:** o cenário da fase 2 é um entardecer mais tardio, com estrelas.
 
+## Fase 3 (busca por fornecedores)
+
+O noivo procura fotógrafo, salão de festas e buffet.
+
+- **Cenário:** céu noturno estrelado com lua, véu azul escuro sobre tudo.
+- **Buracos:** mais largos, com até duas nuvens cada.
+- **Câmera:** no lugar do buquê há uma mini câmera de fotógrafo. Ao pegá-la, todos os inimigos ficam parados por cerca de 5 segundos (`FREEZE_DURATION`). Parados, não machucam por contato, mas ainda podem ser pisados. Bolas de fogo e garrafas também congelam.
+- **Convidado inconveniente:** substitui o chefe. Bebe, faz uma pausa de preparo e arremessa garrafas em arco raso na direção do jogador. O beijo quebra a garrafa.
+- **Arte:** tudo desenhado em código por enquanto (câmera, convidado e garrafa), para trocar por PNG depois.
+
 ## Cena final
 
 Ao alcançar o seu amor, a câmera dá zoom e uma vinheta rosada fecha o foco no casal. Você se ajoelha com a caixinha de aliança, as falas aparecem em balões e, depois do "SIM!", a tela se enche de fogos, confete e corações, ao som da marcha nupcial. Aperte `Enter` para pular a cena.
@@ -80,7 +90,7 @@ mary me/
     ├── img/                  # imagens: personagens, vilões, vegetação, construções, botões, capa
     └── js/
         ├── core/             # config (constantes), utils, canvas, state, input, assets (pré-carregamento), audio
-        ├── levels/           # SÓ DADOS DAS FASES: index.js, fase1.js, fase2.js
+        ├── levels/           # SÓ DADOS DAS FASES: index.js, fase1.js, fase2.js, fase3.js
         ├── world/            # vegetation, scenery (céu e paralaxe), decorations, terrain (chão e água), castle
         ├── entities/         # items, characters, character-fallback, enemy-art, enemies, effects, particles, combat
         ├── scenes/           # level-loader (monta a fase), play (partida), finale (pedido/festa), render (desenho)
@@ -96,11 +106,11 @@ O jogo usa scripts comuns (sem módulos), então basta abrir `src/index.html`. *
 2. Ajuste os dados: terreno (`ground`, com `lift` para degraus e colinas), plataformas (`plats`), itens
    (`items`), vilões (`enemies`), semente e tema do cenário (`seed`, `theme`), comportamento do(a)
    parceiro(a) (`brideMode`: `'chase'` corre na frente, `'wait'` espera) e o final (`finale`).
-3. Inclua `<script src="js/levels/fase3.js"></script>` no `index.html`, depois da fase 2.
+3. Inclua `<script src="js/levels/fase4.js"></script>` no `index.html`, depois da fase 3.
 4. Rode `node tools/check.js` para conferir que todas as plataformas são alcançáveis.
 
-A regra de progressão entre fases (continuar, derrotas) ainda está específica das fases 1 e 2, em
-`js/ui/screens.js`.
+A progressão entre fases é genérica (`hasNextPhase()` e `startNextPhase()` em `js/ui/screens.js`): basta registrar a fase em `LEVELS`.
+
 ## Tecnologias
 
 - HTML5 Canvas

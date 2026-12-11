@@ -10,7 +10,7 @@ function groundTopAt(x) {
     return null;
 }
 
-// Cria a fase `phase` (1 ou 2). Se omitida, recria a fase atual.
+// Cria a fase `phase` (1, 2 ou 3). Se omitida, recria a fase atual.
 function resetGame(phase) {
     if (phase !== undefined) currentPhase = phase;
     const L = LEVELS[currentPhase];
@@ -22,6 +22,7 @@ function resetGame(phase) {
     proposalTimer = 0;
     proposalCelebrated = false;
     shakeTimer = 0;
+    flashTimer = 0;
 
     // Personagem 1: quem faz o pedido
     player = {
@@ -31,7 +32,7 @@ function resetGame(phase) {
         grounded: false, facing: 1,
         rings: 0, score: 0, lives: 3,
         invulnTimer: 0, shootCooldown: 0, castTimer: 0,
-        power: 0, emoteTimer: 0,
+        power: 0, freeze: 0, emoteTimer: 0,
         runCycle: 0, pose: null, expr: null, ringBox: false, hop: 0,
         gender: selectedCouple === 'lesbian' ? 'female' : 'male'
     };
@@ -108,12 +109,14 @@ function resetGame(phase) {
         bride.vy = 0;
         bride.grounded = true;
         bride.facing = -1;
-        bride.speechText = 'ESTOU ESPERANDO NA FESTA!';
+        bride.speechText = L.waitText;
         bride.speechTimer = 1;
     }
 
     projectiles = [];
     enemyShots = [];
+    enemyBottles = [];
+    bottleBursts = [];
     particles = [];
     popups = [];
     updateHUD();

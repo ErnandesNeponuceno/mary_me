@@ -1,7 +1,7 @@
-﻿// Verificação automática (sem navegador): carrega os scripts na ordem do index.html e testa
-// alcance das plataformas, cartão, derrotas, fase 2 e finais.  Uso:  node tools/check.js
+﻿// VerificaÃ§Ã£o automÃ¡tica (sem navegador): carrega os scripts na ordem do index.html e testa
+// alcance das plataformas, cartÃ£o, derrotas, fase 2 e finais.  Uso:  node tools/check.js
 // Carrega os scripts na MESMA ORDEM do index.html, cada um como script separado (como o navegador faz)
-// e roda a bateria de testes (alcance das plataformas, cartÃ£o, derrotas, fase 2, finais).
+// e roda a bateria de testes (alcance das plataformas, cartÃƒÂ£o, derrotas, fase 2, finais).
 const fs = require('fs'), vm = require('vm');
 const path = require('path');
 const SRC = path.join(__dirname, '..', 'src') + path.sep;
@@ -26,7 +26,7 @@ function el(id) {
     return o;
 }
 const sandbox = {
-    document: { getElementById: (id) => el(id), createElement: () => el(), querySelectorAll: () => [] },
+    document: { getElementById: (id) => el(id), createElement: () => el(), querySelectorAll: () => [], querySelector: () => null },
     window: { addEventListener() {} }, Tone: {}, requestAnimationFrame() {}, console, Math, setTimeout, Date, Promise,
     Image: function () { return el(); }
 };
@@ -54,7 +54,7 @@ function check(phase) {
     gameState = 'PLAYING';
     for (let i = 0; i < 120; i++) { update(); draw(); }
 }
-check(1); check(2);
+check(1); check(2); check(3);
 
 resetGame(2); gameState = 'PLAYING';
 const card = enemies.find(e => e.type === 'cartao');
@@ -70,7 +70,7 @@ restartAfterGameOver(); out.push('  -> reinicia: fase=' + currentPhase + ' vidas
 resetGame(1); gameState = 'PLAYING'; player.x = bride.x - 30; player.y = bride.y; bride.x = 6000; bride.y = 300;
 resetGame(1); gameState = 'PLAYING'; player.score = 1500; player.rings = 12; player.lives = 4; endGame(true);
 out.push('vitoria F1: proxima fase visivel=' + !btnNextPhase.classList.contains('hidden') + ' pontos=' + player.score);
-startPhase2();
+startNextPhase();
 out.push('fase 2 comecou: fase=' + currentPhase + ' vidas=' + player.lives + ' pontos=' + player.score);
 `;
 vm.runInContext(test, sandbox);
@@ -82,7 +82,7 @@ setTimeout(() => {
         player.lives = 1; damagePlayer('x');
         o2.push('1a derrota F2: modo=' + gameoverMode + ' botao="' + btnRestart.textContent + '"');
         gameoverScreen.classList.add('hidden'); restartAfterGameOver();
-        o2.push('  -> retry: fase=' + currentPhase + ' retries=' + phase2Retries + ' vidas=' + player.lives + ' pontos=' + player.score + ' aliancas=' + player.rings);
+        o2.push('  -> retry: fase=' + currentPhase + ' retries=' + phaseRetries + ' vidas=' + player.lives + ' pontos=' + player.score + ' aliancas=' + player.rings);
         o2.join('\\n')`));
     setTimeout(() => {
         console.log(run(`
@@ -100,6 +100,23 @@ setTimeout(() => {
             o3.push('encontro F2: estado=' + gameState);
             for (let i = 0; i < 900 && gameState !== 'WIN'; i++) { update(); draw(); }
             o3.push('final F2: estado=' + gameState + ' titulo=' + winTitle.textContent + ' | roteiro: ' + proposalScript().length + ' falas');
+            resetGame(3); gameState = 'PLAYING'; player.lives = 99;
+            var conv = enemies.find(e => e.type === 'convidado');
+            player.x = conv.x - 250; player.y = conv.groundY - player.h; cameraX = player.x - 200;
+            var bottles = 0;
+            for (let i = 0; i < 400; i++) { keys.right = false; update(); draw(); bottles = Math.max(bottles, enemyBottles.length); }
+            o3.push('convidado joga garrafas: max ' + bottles);
+            resetGame(3); gameState = 'PLAYING'; player.lives = 99;
+            var cam = items.find(i => i.type === 'camera');
+            player.x = cam.x - 10; player.y = cam.y - 10; cameraX = player.x - 200; update(); update();
+            o3.push('camera pega: freeze=' + player.freeze + ' (esperado ~' + FREEZE_DURATION + ') flash=' + flashTimer);
+            var alvo = enemies.find(e => e.alive && e.type !== 'convidado'); var x0 = alvo.x;
+            player.freeze = 50; player.x = alvo.x - 200; player.y = alvo.groundY - player.h; cameraX = player.x - 200;
+            for (let i = 0; i < 20; i++) { update(); draw(); }
+            o3.push('inimigo parado durante freeze: ' + (alvo.x === x0));
+            resetGame(3); gameState = 'PLAYING'; bride.x = 300; bride.y = GROUND_Y - bride.h; player.x = 280; player.y = bride.y; update();
+            for (let i = 0; i < 1200 && gameState !== 'WIN'; i++) { update(); draw(); }
+            o3.push('final F3: estado=' + gameState + ' titulo=' + winTitle.textContent);
             o3.join('\\n')`));
         process.exit(0);
     }, 2300);

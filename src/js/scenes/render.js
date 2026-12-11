@@ -109,6 +109,8 @@ function draw() {
 
     projectiles.forEach(p => drawKiss(ctx, p, frameCount));
     enemyShots.forEach(s => drawFireball(ctx, s, frameCount));
+    enemyBottles.forEach(b => drawBottle(ctx, b, frameCount));
+    drawBottleBursts(ctx, frameCount);
     particles.forEach(pt => drawParticle(ctx, pt));
     popups.forEach(pp => drawPopup(ctx, pp));
 
@@ -118,8 +120,23 @@ function draw() {
     }
 
     ctx.restore();
+    if (sceneTheme === 'night') {
+        ctx.save();
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.fillStyle = '#e6e9f8';
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+    }
     drawAmbient(ctx, frameCount);
     ctx.restore();
+
+    if (flashTimer > 0) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, flashTimer / 14 * 0.8);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+    }
 
     if (finale) drawFinaleOverlay();
     if (gameState === 'PLAYING') hudEl.style.opacity = '1';

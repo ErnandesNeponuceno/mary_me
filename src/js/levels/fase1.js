@@ -4,6 +4,15 @@
 
 LEVELS[1] = {
     name: 'FASE 1', seed: 2026, theme: 'day', brideMode: 'chase',
+    waitText: 'ESTOU ESPERANDO NO ALTAR!',
+    // Tela de vitória da fase
+    win: {
+        title: (couple) => couple === 'gay' ? 'ELE DISSE SIM!' : 'ELA DISSE SIM!',
+        icons: (couple) => { const h = coupleHeads(couple); return emojiImg(h[0]) + emojiImg('anel') + emojiImg(h[1]) + emojiImg('coracao'); },
+        text: 'Agora falta juntar dinheiro para a festa.'
+    },
+    // Mensagem da tela "FIM DE JOGO" (perder de novo depois da segunda chance). A fase 1 sempre recomeça do zero.
+    resetMessage: '',
     ground: [
         { start: 0,    end: 860,  lift: 0 },
         { start: 860,  end: 1150, lift: 48 },

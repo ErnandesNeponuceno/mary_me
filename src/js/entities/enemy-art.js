@@ -260,3 +260,59 @@ const CARTAO_PAL = {
     e: '#ffffff', p: '#241a24', r: '#e63946', m: '#7a1020', t: '#aab0c8', l: '#241a24',
     x: '#ff3030', f: '#ff7a1a', O: '#ffb347', Y: '#fff1a8'
 };
+
+// --- Convidado inconveniente (fase 3), desenhado por código; depois pode virar PNG ---
+// Bêbado de colete e gravata frouxa, bochechas vermelhas e olhos tortos.
+const CONVIDADO_BODY = [
+    '....hhhhhh....',
+    '...hhhhhhhhh..',
+    '...hssssssshh.',
+    '...sRsssssRss.',
+    '...swewswewss.',
+    '...ssssnnssss.',
+    '...ssmmmmmsss.',
+    '....SSSSSSSS..',
+    '....wwttww....',
+    '..ccwwttwwcc..',
+    '.cccwwttwwccc.',
+    '.cccwwwwwwccc.',
+    '.ccCcwwwwcCcc.',
+    '.cccccccccccc.',
+    '.cccccccccccc.'
+];
+const CONVIDADO_LEGS = [
+    ['...pppp.pppp..', '...pp....pp...', '..oooo..oooo..'],
+    ['...pppp.pppp..', '....pp..pp....', '...oooo.oooo..']
+];
+const CONVIDADO_PAL = {
+    h: '#5a3a22', s: '#f0b890', S: '#d49a74', R: '#ff6f6f', w: '#ffffff', e: '#241a24',
+    n: '#e8505a', m: '#7a1020', t: '#ff4d7d', c: '#2f8f83', C: '#46b3a5', p: '#3a3550', o: '#1d1a2a'
+};
+
+// --- Convidado inconveniente em imagens (img/convidado): 3 de caminhada e 2 de arremesso ---
+const CONVIDADO_IMGS = ['walk-1', 'walk-2', 'walk-3', 'windup-1', 'windup-2'].map(n => {
+    const im = new Image();
+    im.src = 'img/convidado/' + n + '.png';
+    return im;
+});
+
+const CONVIDADO_WALK_SEQ = [0, 1, 2, 1];                  // 1 -> 2 -> 3 -> 2
+
+// imagens de 1024 px, personagem centrado em x=500; área comum aos 5 quadros (braço esticado incluso)
+const CONVIDADO_CROP = { x: 0, y: 108, w: 1000, h: 896 };
+
+const CONVIDADO_DRAW_H = 64;
+
+const CONVIDADO_FACES_RIGHT = true;                       // para qual lado o desenho olha; se estiver ao contrário, troque para false
+
+const CONVIDADO_CACHE = {};
+
+function convidadoFrame(i) {
+    const im = CONVIDADO_IMGS[i];
+    if (!im.complete || im.naturalWidth === 0) return null;
+    if (!CONVIDADO_CACHE[i]) {
+        const th = CONVIDADO_DRAW_H;
+        CONVIDADO_CACHE[i] = scaledCrop(im, CONVIDADO_CROP, Math.round(th * CONVIDADO_CROP.w / CONVIDADO_CROP.h), th);
+    }
+    return CONVIDADO_CACHE[i];
+}

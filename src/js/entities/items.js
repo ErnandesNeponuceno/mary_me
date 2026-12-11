@@ -62,14 +62,14 @@ const BOUQUET_PAL = {
     R: '#e63946', r: '#ff4d6d', g: '#4caf50'
 };
 
-// --- Aliança (img/anel: 4 quadros girando) e buquê (img/buque.png) em imagens ---
+// --- Aliança (img/anel: 4 quadros girando) e buquê (img/items/buque.png) em imagens ---
 const ANEL_IMGS = [1, 2, 3, 4].map(n => {
     const im = new Image();
     im.src = 'img/anel/anel-frame-' + n + '.png';
     return im;
 });
 
-const ANEL_CROP = { x: 200, y: 130, w: 624, h: 765 };   // imagens de 1024 px, anel centralizado
+const ANEL_CROP = { x: 100, y: 65, w: 312, h: 383 };    // imagens de 512 px, anel centralizado
 
 const ANEL_DRAW_H = 30;
 
@@ -87,7 +87,7 @@ function anelFrame(i) {
 
 const BUQUE_IMG = new Image();
 
-BUQUE_IMG.src = 'img/buque.png';
+BUQUE_IMG.src = 'img/items/buque.png';
 
 const BUQUE_CROP = { x: 180, y: 115, w: 664, h: 815 };  // imagem de 1024 px, buquê centralizado
 
@@ -118,9 +118,67 @@ function drawRing(c, ring, frame) {
     if (Math.floor(frame / 9 + ring.bobOffset * 3) % 6 === 0) drawStar(c, ring.x + 9, ring.y + bob - 9, 3, '#fff8d0');
 }
 
+const CAMERA_ROWS = [
+    '....ssss........',
+    '..dddddddddddd..',
+    '.dmmmmmmmmmmmmd.',
+    '.dmddddssddddmd.',
+    '.dmdllllllllldmd',
+    '.dmdlbbbbbblddm.',
+    '.dmdlbWbbbblddm.',
+    '.dmdlbbbbbblddm.',
+    '.dmdllllllllldm.',
+    '.dmddddddddddmd.',
+    '.dmmmmmmmmmmmmd.',
+    '..dddddddddddd..'
+];
+
+const CAMERA_PAL = {
+    d: '#2d2d3d', m: '#4a4a60', s: '#c9ced8', l: '#aeb6c6',
+    b: '#3b7fd4', W: '#bfe6ff'
+};
+
+// --- Câmera fotográfica em imagem (img/items): quadro normal e quadro com flash ---
+const CAMERA_IMGS = ['camera-1', 'camera-2'].map(n => {
+    const im = new Image();
+    im.src = 'img/items/' + n + '.png';
+    return im;
+});
+
+const CAMERA_CROP = { x: 120, y: 256, w: 782, h: 512 };   // imagens de 1024 px, câmera centralizada
+
+const CAMERA_DRAW_H = 40;
+
+const CAMERA_CACHE = {};
+
+function cameraImage(i) {
+    const im = CAMERA_IMGS[i];
+    if (!im.complete || im.naturalWidth === 0) return null;
+    if (!CAMERA_CACHE[i]) {
+        const th = CAMERA_DRAW_H;
+        CAMERA_CACHE[i] = scaledCrop(im, CAMERA_CROP, Math.round(th * CAMERA_CROP.w / CAMERA_CROP.h), th);
+    }
+    return CAMERA_CACHE[i];
+}
+
+function cameraSprite() {
+    return makeSprite('camera_item', CAMERA_ROWS, CAMERA_PAL, 3, OUTLINE);
+}
+
 function drawItem(c, item, frame) {
     const bob = Math.sin(frame * 0.07 + item.x * 0.01) * 5;
-    if (item.type === 'bouquet') {
+    if (item.type === 'camera') {
+        drawGlow(c, item.x, item.y + bob, 40, '#bfefff', 0.6);
+        const flashOn = Math.floor(frame / 30) % 2 === 0;
+        const cam = cameraImage(flashOn ? 1 : 0);
+        if (cam) {
+            blit(c, cam, item.x, item.y + bob + cam.height / 2, false);
+        } else {
+            blit(c, cameraSprite(), item.x, item.y + bob + 18, false);
+            if (flashOn) rect(c, item.x + 12, item.y + bob - 6, 6, 6, '#ffe45e');
+        }
+        if (Math.floor(frame / 8) % 5 === 0) drawStar(c, item.x + 20, item.y + bob - 16, 4, '#ffffff');
+    } else if (item.type === 'bouquet') {
         drawGlow(c, item.x, item.y + bob, 40, '#ffb3d1', 0.6);
         const bq = buqueCanvas();
         if (bq) blit(c, bq, item.x, item.y + bob + bq.height / 2, false);

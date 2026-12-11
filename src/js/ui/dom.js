@@ -21,6 +21,8 @@ const loveBarFill = document.getElementById('love-bar-fill');
 
 const powerBadge = document.getElementById('power-badge');
 
+const powerLabel = document.getElementById('power-label');
+
 const powerBarFill = document.getElementById('power-bar-fill');
 
 const gameoverTitle = document.getElementById('gameover-title');
@@ -60,3 +62,15 @@ const btnExit = document.getElementById('btn-exit');
 const btnPlayAgain = document.getElementById('btn-play-again');
 
 const btnChangeCoupleWin = document.getElementById('btn-change-couple-win');
+
+// Imagem pequena de interface (substitui emojis). Os arquivos ficam em img/ui (ver tools/make-ui-icons.ps1)
+function emojiImg(name) {
+    return '<img class="emo" src="img/ui/' + name + '.png" alt="" draggable="false">';
+}
+
+// Cabeças do casal escolhido: [quem faz o pedido, quem recebe]
+function coupleHeads(couple) {
+    if (couple === 'gay') return ['cabeca-noivo', 'cabeca-noivo-2'];
+    if (couple === 'lesbian') return ['cabeca-noiva', 'cabeca-noiva-2'];
+    return ['cabeca-noivo', 'cabeca-noiva-2'];
+}

@@ -2,55 +2,54 @@
  * MARRY ME - Telas e fluxo do jogo: início, derrota, vitória, capa de carregamento e botões.
  */
 
+// Existe uma próxima fase depois da atual? (as fases ficam em js/levels)
+function hasNextPhase() {
+    return !!LEVELS[currentPhase + 1];
+}
+
 function endGame(won, message = '') {
+    const L = LEVELS[currentPhase];
     if (won) {
         gameState = 'WIN';
         const bonus = player.lives * 1000;
         player.score += bonus;
         updateHUD();
-        if (currentPhase === 1) {
-            if (selectedCouple === 'gay') {
-                winTitle.textContent = 'ELE DISSE SIM!';
-                winIcons.textContent = '🧎‍♂️💍🤵🏻‍♂️💖';
-            } else {
-                winTitle.textContent = 'ELA DISSE SIM!';
-                winIcons.textContent = selectedCouple === 'lesbian' ? '🧎‍♀️💍👰🏻‍♀️💖' : '🧎‍♂️💍👰‍♀️💖';
-            }
-            winStats.textContent = 'Agora falta juntar dinheiro para a festa.';
-        } else {
-            winTitle.textContent = 'FESTA GARANTIDA!';
-            winIcons.textContent = '🎉🥂💒🎊';
-            winStats.textContent = 'Vocês economizaram e vão fazer a festa dos sonhos!';
-        }
-        // pontuação em formato de extrato bancário (nas duas fases)
+        winTitle.textContent = L.win.title(selectedCouple);
+        winIcons.innerHTML = L.win.icons(selectedCouple);
+        winStats.textContent = L.win.text;
+        // pontuação em formato de extrato bancário
         const money = (n) => n.toLocaleString('pt-BR');
         stmtRings.textContent = money(player.rings);
         stmtBonus.textContent = money(bonus);
         stmtTotal.textContent = money(player.score);
         winStatement.classList.remove('hidden');
-        // fase 1: continuar ou sair. fase 2 (final): jogar de novo ou trocar de casal.
-        const first = currentPhase === 1;
-        btnNextPhase.classList.toggle('hidden', !first);
-        btnExit.classList.toggle('hidden', !first);
-        btnPlayAgain.classList.toggle('hidden', first);
-        btnChangeCoupleWin.classList.toggle('hidden', first);
+        // há outra fase: continuar ou sair. Última fase: jogar de novo ou trocar de casal.
+        const more = hasNextPhase();
+        btnNextPhase.textContent = `JOGAR A FASE ${currentPhase + 1}`;
+        btnNextPhase.classList.toggle('hidden', !more);
+        btnExit.classList.toggle('hidden', !more);
+        btnPlayAgain.classList.toggle('hidden', more);
+        btnChangeCoupleWin.classList.toggle('hidden', more);
         winScreen.classList.remove('hidden');
     } else {
         gameState = 'GAMEOVER';
         if (currentPhase === 1) {
+            // fase 1: perder recomeça o jogo do zero
             gameoverMode = 'p1';
             gameoverTitle.textContent = selectedCouple === 'gay' ? 'ELE ESCAPOU!' : 'ELA ESCAPOU!';
             gameoverMsg.textContent = message;
             btnRestart.textContent = 'TENTAR NOVAMENTE';
-        } else if (phase2Retries === 0) {
-            gameoverMode = 'p2';
-            gameoverTitle.textContent = 'FASE 2 PERDIDA!';
+        } else if (phaseRetries === 0) {
+            // a partir da fase 2: uma segunda chance, recomeçando a fase com 3 vidas
+            gameoverMode = 'retry';
+            gameoverTitle.textContent = `FASE ${currentPhase} PERDIDA!`;
             gameoverMsg.textContent = `${message} Você ganhou mais uma chance.`;
-            btnRestart.textContent = 'TENTAR A FASE 2';
+            btnRestart.textContent = `TENTAR A FASE ${currentPhase}`;
         } else {
+            // perdeu de novo: volta ao início do jogo
             gameoverMode = 'reset';
             gameoverTitle.textContent = 'FIM DE JOGO';
-            gameoverMsg.textContent = 'Cuidado com o cartão de crédito, ele pode acabar com os seus planos!';
+            gameoverMsg.textContent = L.resetMessage;
             btnRestart.textContent = 'RECOMEÇAR DO INÍCIO';
         }
         gameoverScreen.classList.remove('hidden');
@@ -64,14 +63,14 @@ function startNewGame() {
     startScreen.classList.add('hidden');
     gameoverScreen.classList.add('hidden');
     winScreen.classList.add('hidden');
-    phase2Retries = 0;
+    phaseRetries = 0;
     carry = { score: 0, rings: 0, lives: 3 };
     resetGame(1);
     hudEl.style.opacity = '1';
     gameState = 'PLAYING';
 }
 
-// Aplica o que o jogador trouxe da fase 1 (pontos, alianças e vidas)
+// Aplica o que o jogador trouxe da fase anterior (pontos, alianças e vidas)
 function applyCarry(lives) {
     player.score = carry.score;
     player.rings = carry.rings;
@@ -113,29 +112,31 @@ function showPhaseCard(next) {
     });
 }
 
-// Depois da comemoração da fase 1: o jogador escolhe continuar para a fase 2
-function startPhase2() {
+// Depois da comemoração de uma fase: o jogador escolhe continuar para a próxima
+function startNextPhase() {
+    const next = currentPhase + 1;
     carry = { score: player.score, rings: player.rings, lives: player.lives };
-    phase2Retries = 0;
+    phaseRetries = 0;
     winScreen.classList.add('hidden');
     showPhaseCard(() => {
-        resetGame(2);
+        resetGame(next);
         applyCarry();
     });
 }
 
 // Botão da tela de derrota: o que acontece depende da fase e de quantas vezes já perdeu
 function restartAfterGameOver() {
-    if (gameoverMode === 'p2') {
-        // perdeu a fase 2 pela primeira vez: recomeça a fase 2 com 3 vidas (e os pontos que trouxe)
+    if (gameoverMode === 'retry') {
+        // primeira derrota na fase: recomeça a mesma fase com 3 vidas (e os pontos que trouxe)
         gameoverScreen.classList.add('hidden');
-        phase2Retries = 1;
+        phaseRetries = 1;
+        const phase = currentPhase;
         showPhaseCard(() => {
-            resetGame(2);
+            resetGame(phase);
             applyCarry(3);
         });
     } else {
-        // perdeu na fase 1, ou perdeu de novo na fase 2: volta ao início do jogo
+        // perdeu na fase 1, ou perdeu de novo: volta ao início do jogo
         startNewGame();
     }
 }
@@ -145,7 +146,7 @@ function returnToCoupleSelection() {
     winScreen.classList.add('hidden');
     startScreen.classList.remove('hidden');
     gameState = 'START';
-    phase2Retries = 0;
+    phaseRetries = 0;
     carry = { score: 0, rings: 0, lives: 3 };
     resetGame(1);
     hudEl.style.opacity = '1';
@@ -169,7 +170,7 @@ btnRestart.addEventListener('click', restartAfterGameOver);
 
 btnPlayAgain.addEventListener('click', startNewGame);
 
-btnNextPhase.addEventListener('click', startPhase2);
+btnNextPhase.addEventListener('click', startNextPhase);
 
 btnExit.addEventListener('click', returnToCoupleSelection);
 
