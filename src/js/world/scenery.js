@@ -40,7 +40,8 @@ const NUVEM_CROPS = [
 const CLOUD_TINTS = {
     day:   { hi: 'rgba(255, 170, 190, 0.55)', lo: 'rgba(255, 205, 120, 0.55)' },
     dusk:  { hi: 'rgba(190, 120, 200, 0.55)', lo: 'rgba(255, 170, 130, 0.55)' },
-    night: { hi: 'rgba(80, 95, 175, 0.55)',   lo: 'rgba(110, 115, 190, 0.5)' }
+    night: { hi: 'rgba(80, 95, 175, 0.55)',   lo: 'rgba(110, 115, 190, 0.5)' },
+    morning: { hi: 'rgba(255, 215, 205, 0.5)', lo: 'rgba(255, 225, 150, 0.5)' }
 };
 
 // --- Sol e lua em imagem (img/ceu) ---
@@ -66,16 +67,18 @@ const LUA_DRAW_H = 80;
 const CEU_CACHE = {};
 
 // Sol (tingido de laranja no entardecer) e lua, reduzidos e guardados em cache
+const SUN_TINTS = { dusk: 'rgba(255, 140, 60, 0.4)', morning: 'rgba(255, 190, 100, 0.3)' };
+
 function sunImage() {
     if (!SOL_IMG.complete || SOL_IMG.naturalWidth === 0) return null;
-    const dusk = sceneTheme === 'dusk';
-    const key = 'sol_' + (dusk ? 'dusk' : 'day');
+    const tint = SUN_TINTS[sceneTheme];
+    const key = 'sol_' + (tint ? sceneTheme : 'day');
     if (!CEU_CACHE[key]) {
         const cv = scaledCrop(SOL_IMG, SOL_CROP, SOL_DRAW, SOL_DRAW);
-        if (dusk) {
+        if (tint) {
             const g = cv.getContext('2d');
             g.globalCompositeOperation = 'source-atop';
-            g.fillStyle = 'rgba(255, 140, 60, 0.4)';
+            g.fillStyle = tint;
             g.fillRect(0, 0, SOL_DRAW, SOL_DRAW);
         }
         CEU_CACHE[key] = cv;
@@ -113,7 +116,7 @@ function nuvemImage(cl) {
 
 let SCN = null;
 
-let sceneTheme = 'day'; // 'day' (fase 1) ou 'dusk' (fase 2)
+let sceneTheme = 'day'; // 'day' (fase 1), 'dusk' (fase 2), 'night' (fase 3) ou 'morning' (fase 4)
 
 function initScenery(seed) {
     const r = rng(seed || 2026);
@@ -185,6 +188,12 @@ const SKY_BANDS_DUSK = [
     '#bb7092', '#cf8090', '#e0928f', '#eca58f', '#f4b995', '#f8cba0'
 ];
 
+// Céu da fase 4: manhã cedo, do azul claro ao dourado perto do horizonte
+const SKY_BANDS_MORNING = [
+    '#78aee6', '#85b9ea', '#93c3ec', '#a3cdee', '#b5d6ef', '#c8dfee',
+    '#d9e5e8', '#e8ead9', '#f4ebc9', '#fbe9b9', '#fde0ab', '#fdd8a0'
+];
+
 const SKY_BANDS_NIGHT = [
     '#434875', '#474d80', '#4c538d', '#515a99', '#5862a5', '#606baf',
     '#6975b8', '#7580c0', '#828bc9', '#9199d1', '#a0a6d9', '#aeb3e0'
@@ -218,7 +227,8 @@ function drawNightSky(c, cameraX, frame) {
 function drawSkyAndSun(c, cameraX, frame) {
     if (sceneTheme === 'night') { drawNightSky(c, cameraX, frame); return; }
     const dusk = sceneTheme === 'dusk';
-    const bands = dusk ? SKY_BANDS_DUSK : SKY_BANDS;
+    const morning = sceneTheme === 'morning';
+    const bands = dusk ? SKY_BANDS_DUSK : (morning ? SKY_BANDS_MORNING : SKY_BANDS);
     const bh = Math.ceil(SCREEN_H / bands.length);
     bands.forEach((col, i) => rect(c, 0, i * bh, SCREEN_W, bh + 1, col));
     if (dusk) {
@@ -233,8 +243,8 @@ function drawSkyAndSun(c, cameraX, frame) {
     }
     // Sol baixo e suave (na fase 2 é maior e mais alaranjado)
     const sx = 690 - cameraX * 0.02;
-    const sunY = dusk ? 345 : 300;   // na fase 2 o sol fica 15% mais baixo
-    drawGlow(c, sx, sunY, dusk ? 190 : 150, dusk ? '#ffb27a' : '#fff6c8', SOL_ALPHA);
+    const sunY = dusk ? 345 : (morning ? 350 : 300);   // na fase 2 o sol fica 15% mais baixo
+    drawGlow(c, sx, sunY, (dusk || morning) ? 190 : 150, dusk ? '#ffb27a' : (morning ? '#ffd9a0' : '#fff6c8'), SOL_ALPHA);
     const sun = sunImage();
     if (sun) {
         c.save();
@@ -373,6 +383,12 @@ function drawScene(c, cameraX, frame) {
     // Fase 2: um véu roxo suave sobre o cenário distante, para parecer entardecer
     if (sceneTheme === 'dusk') {
         c.fillStyle = 'rgba(70, 30, 120, 0.16)';
+        c.fillRect(0, 0, SCREEN_W, SCREEN_H);
+    }
+
+    // Fase 4: um leve brilho dourado da manhã
+    if (sceneTheme === 'morning') {
+        c.fillStyle = 'rgba(255, 210, 150, 0.07)';
         c.fillRect(0, 0, SCREEN_W, SCREEN_H);
     }
 

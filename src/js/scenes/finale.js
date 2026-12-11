@@ -4,6 +4,12 @@
 
 function proposalScript() { return LEVELS[currentPhase].finale.script; }
 
+// Texto de uma fala. Pode ser um texto fixo ou uma função (genero) => texto, para concordar
+// com o gênero de quem faz o pedido ('male' ou 'female'), por exemplo "pronto" e "pronta".
+function lineText(line) {
+    return typeof line.text === 'function' ? line.text(player.gender) : line.text;
+}
+
 const PROPOSAL_KNEEL = 100;
 
 
@@ -40,6 +46,7 @@ function updateProposal() {
     proposalTimer++;
     const t = proposalTimer;
     const midX = (player.x + bride.x) / 2 + 19;
+    const worried = !!LEVELS[currentPhase].finale.worried;   // fase 3: em vez de comemorar, os dois se preocupam
 
     // Câmera centraliza o casal
     const targetCam = midX - width / 2;
@@ -64,6 +71,15 @@ function updateProposal() {
         }
         bride.expr = t < 330 ? 'blush' : 'surprised';
     } else {
+        if (!proposalCelebrated && worried) {
+            proposalCelebrated = true;
+            player.pose = 'idle';
+            player.expr = 'hurt';
+            bride.pose = 'idle';
+            bride.expr = 'surprised';
+            playSound('hit');
+            shakeTimer = 14;
+        }
         if (!proposalCelebrated) {
             proposalCelebrated = true;
             player.pose = 'happy';
@@ -75,20 +91,28 @@ function updateProposal() {
             playSound('win');
             spawnParticles(midX, bride.y, 'red', 24, 'heart', { speed: 10, g: -0.03 });
         }
-        // Os dois se aproximam e pulam de alegria
-        const targetX = bride.x - 34;
-        player.x += (targetX - player.x) * 0.08;
-        bride.hop = Math.abs(Math.sin(t * 0.16)) * 12;
-        player.hop = Math.abs(Math.sin(t * 0.16 + 0.6)) * 12;
+        if (!worried) {
+            // Os dois se aproximam e pulam de alegria
+            const targetX = bride.x - 34;
+            player.x += (targetX - player.x) * 0.08;
+            bride.hop = Math.abs(Math.sin(t * 0.16)) * 12;
+            player.hop = Math.abs(Math.sin(t * 0.16 + 0.6)) * 12;
+        }
     }
 
     // Efeitos
     if (t < proposalYes()) {
-        if (t % 24 === 0) {
+        if (t % 24 === 0 && !worried) {
             spawnParticles(midX + (Math.random() - 0.5) * 70, bride.y - 10, Math.random() < 0.5 ? 'pink' : 'red', 1, 'heart', { speed: 1.5, g: -0.02 });
         }
         if (LEVELS[currentPhase].finale.kneel && t >= PROPOSAL_KNEEL && t % 12 === 0) {
             spawnParticles(player.x + player.w / 2 + 28, player.y + 34, '#fff3b8', 1, 'spark', { speed: 3, g: 0 });
+        }
+    } else if (worried) {
+        // gotinhas de suor frio, sem fogos nem confete
+        if (t % 14 === 0) {
+            spawnParticles(player.x + 10 + Math.random() * 20, player.y - 4, '#7fd0ff', 1, 'burst', { speed: 1.5, g: 0.12 });
+            spawnParticles(bride.x + 10 + Math.random() * 20, bride.y - 4, '#7fd0ff', 1, 'burst', { speed: 1.5, g: 0.12 });
         }
     } else {
         if (t % 16 === 0) {
@@ -112,15 +136,16 @@ function drawFinaleOverlay() {
     // Vinheta rosada: só as bordas escurecem, o centro (casal) fica limpo
     const k = easeOut(t / 90);
     const vx = Math.min(width - 200, Math.max(200, (player.x + bride.x) / 2 + 19 - cameraX));
+    const worried = !!LEVELS[currentPhase].finale.worried;
     const vg = ctx.createRadialGradient(vx, 380, 120, vx, 380, 620);
-    vg.addColorStop(0, 'rgba(120, 20, 80, 0)');
-    vg.addColorStop(0.6, `rgba(150, 30, 100, ${0.18 * k})`);
-    vg.addColorStop(1, `rgba(90, 10, 70, ${0.55 * k})`);
+    vg.addColorStop(0, worried ? 'rgba(20, 20, 70, 0)' : 'rgba(120, 20, 80, 0)');
+    vg.addColorStop(0.6, worried ? `rgba(25, 25, 80, ${0.22 * k})` : `rgba(150, 30, 100, ${0.18 * k})`);
+    vg.addColorStop(1, worried ? `rgba(10, 10, 50, ${0.6 * k})` : `rgba(90, 10, 70, ${0.55 * k})`);
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, width, height);
 
     // Clarão no "SIM!"
-    if (t >= proposalYes() && t < proposalYes() + 24) {
+    if (!worried && t >= proposalYes() && t < proposalYes() + 24) {
         ctx.fillStyle = `rgba(255,255,255,${1 - (t - proposalYes()) / 24})`;
         ctx.fillRect(0, 0, width, height);
     }
@@ -132,7 +157,7 @@ function drawFinaleOverlay() {
             ctx.save();
             ctx.translate(width / 2, 130);
             ctx.scale(pulse, pulse);
-            drawOutlinedText(ctx, title, 0, 0, 30, '#ffffff', '#c9184a');
+            drawOutlinedText(ctx, title, 0, 0, 30, '#ffffff', worried ? '#2a2f7a' : '#c9184a');
             ctx.restore();
         }
         if (t > 60) {

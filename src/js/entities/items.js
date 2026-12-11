@@ -191,3 +191,63 @@ function drawItem(c, item, frame) {
         if (Math.floor(frame / 9) % 4 === 0) drawStar(c, item.x - 14, item.y + bob - 12, 3, '#ffffff');
     }
 }
+
+// --- Terno do fim da fase 4 em imagem (img/terno): terno do noivo e terno branco da noiva, 2 quadros cada ---
+const TERNO_IMGS = {
+    male:   [1, 2].map(n => { const im = new Image(); im.src = 'img/terno/terno-noivo-' + n + '.png'; return im; }),
+    female: [1, 2].map(n => { const im = new Image(); im.src = 'img/terno/terno-noiva-' + n + '.png'; return im; })
+};
+
+// imagens de 512 px; área útil de cada par e altura em que são desenhadas
+const TERNO_CROP = { male: { x: 142, y: 86, w: 226, h: 402 }, female: { x: 134, y: 66, w: 242, h: 422 } };
+
+const TERNO_DRAW_H = { male: 76, female: 80 };
+
+const TERNO_CACHE = {};
+
+function ternoImage(gender, i) {
+    const g = gender === 'female' ? 'female' : 'male';
+    const im = TERNO_IMGS[g][i];
+    if (!im.complete || im.naturalWidth === 0) return null;
+    const key = g + i;
+    if (!TERNO_CACHE[key]) {
+        const crop = TERNO_CROP[g], th = TERNO_DRAW_H[g];
+        TERNO_CACHE[key] = scaledCrop(im, crop, Math.round(th * crop.w / crop.h), th);
+    }
+    return TERNO_CACHE[key];
+}
+
+// Terno que espera quem corre no fim da fase 4 (o do noivo ou o branco da noiva).
+// Se a imagem não carregar, usa o desenho por código abaixo.
+function drawSuitProp(c, cx, bottom, frame, gender) {
+    const img = ternoImage(gender, Math.floor(frame / 30) % 2);
+    if (img) {
+        drawGlow(c, cx, bottom - 40, 50, '#fff3b8', 0.5 + Math.sin(frame * 0.1) * 0.15);
+        blit(c, img, cx, bottom, false);
+        return;
+    }
+    const NAVY = '#2f3b73', NAVYL = '#4a5aa0', GREY = '#8a8f9c';
+    const ob = (x, y, w, h, col) => { rect(c, x - 2, y - 2, w + 4, h + 4, OUTLINE); rect(c, x, y, w, h, col); };
+    drawGlow(c, cx, bottom - 40, 50, '#fff3b8', 0.5 + Math.sin(frame * 0.1) * 0.15);
+    c.save();
+    c.translate(Math.round(cx), Math.round(bottom));
+    ob(-14, -4, 28, 4, GREY);                 // base do suporte
+    ob(-2, -24, 4, 20, GREY);                 // haste
+    ob(-11, -44, 10, 22, NAVY);               // calça
+    ob(1, -44, 10, 22, NAVY);
+    ob(-22, -72, 8, 28, NAVY);                // mangas
+    ob(14, -72, 8, 28, NAVY);
+    ob(-16, -74, 32, 32, NAVY);               // paletó
+    rect(c, -14, -72, 3, 28, NAVYL);
+    rect(c, -5, -74, 10, 20, '#ffffff');      // camisa
+    rect(c, -9, -74, 4, 14, NAVYL);           // lapelas
+    rect(c, 5, -74, 4, 14, NAVYL);
+    rect(c, -7, -69, 5, 5, '#e63946');        // gravata-borboleta
+    rect(c, 2, -69, 5, 5, '#e63946');
+    rect(c, -1, -68, 3, 3, '#a81d2c');
+    rect(c, -1, -54, 3, 3, '#ffd166');        // botões
+    rect(c, -1, -48, 3, 3, '#ffd166');
+    rect(c, 8, -60, 5, 3, '#ffffff');         // lenço no bolso
+    c.restore();
+    if (Math.floor(frame / 12) % 2) drawStar(c, cx + 20, bottom - 80, 4, '#fff8d0');
+}

@@ -45,6 +45,11 @@ function reach(dy) { if (dy > apex - 4) return -1; const tUp = v / g; const drop
 function check(phase) {
     resetGame(phase);
     const surf = platforms.map(p => ({ x: p.x, y: p.y, w: p.w, t: p.type })).sort((a, b) => a.x - b.x);
+    platforms.filter(p => p.move).forEach(p => [-1, 1].forEach(sg => {
+        const o = { x: p.x, y: p.y, w: p.w, t: p.type };
+        if (p.move.axis === 'x') o.x = p.baseX + sg * p.move.range; else o.y = p.baseY + sg * p.move.range;
+        surf.push(o);
+    }));
     const can = (a, b) => { const gap = b.x >= a.x + a.w ? b.x - (a.x + a.w) : (a.x >= b.x + b.w ? a.x - (b.x + b.w) : 0); const r = reach(a.y - b.y); return r >= 0 && gap <= r * 0.92 + 15; };
     const start = surf.find(s => s.t === 'ground' && s.x === 0); const seen = new Set([start]); const q = [start];
     while (q.length) { const a = q.shift(); surf.forEach(b => { if (!seen.has(b) && can(a, b)) { seen.add(b); q.push(b); } }); }
@@ -54,7 +59,7 @@ function check(phase) {
     gameState = 'PLAYING';
     for (let i = 0; i < 120; i++) { update(); draw(); }
 }
-check(1); check(2); check(3);
+check(1); check(2); check(3); check(4);
 
 resetGame(2); gameState = 'PLAYING';
 const card = enemies.find(e => e.type === 'cartao');
@@ -117,6 +122,21 @@ setTimeout(() => {
             resetGame(3); gameState = 'PLAYING'; bride.x = 300; bride.y = GROUND_Y - bride.h; player.x = 280; player.y = bride.y; update();
             for (let i = 0; i < 1200 && gameState !== 'WIN'; i++) { update(); draw(); }
             o3.push('final F3: estado=' + gameState + ' titulo=' + winTitle.textContent);
+            // --- Fase 4: plataformas móveis, cartão mais rápido, chefe no lugar da tia, terno no final ---
+            resetGame(4); gameState = 'PLAYING'; player.lives = 99;
+            o3.push('F4: tema=' + sceneTheme + ' movel(x)=' + platforms.filter(p => p.move && p.move.axis === 'x').length + ' movel(y)=' + platforms.filter(p => p.move && p.move.axis === 'y').length + ' chefes=' + enemies.filter(e => e.type === 'chefe').length + ' tias=' + enemies.filter(e => e.type === 'parente').length);
+            var cd = { x: 0, y: 0, w: 56, h: 46, charge: 1, cool: 0, vx: 1 }; updateCardShooter(cd);
+            o3.push('cartao F4: espera entre tiros=' + cd.cool + ' (esperado 116)');
+            var mx = platforms.find(p => p.move && p.move.axis === 'x'), my = platforms.find(p => p.move && p.move.axis === 'y');
+            [mx, my].forEach(function (pl) {
+                player.x = pl.x + 20; player.y = pl.y - player.h; player.vx = 0; player.vy = 0; player.grounded = true; cameraX = player.x - 200;
+                var dx0 = player.x - pl.x, dy0 = (player.y + player.h) - pl.y, px0 = pl.x, py0 = pl.y;
+                for (var i = 0; i < 90; i++) { keys.right = false; keys.left = false; keys.up = false; update(); }
+                o3.push('plataforma ' + pl.move.axis + ' moveu (' + (pl.x - px0) + ',' + (pl.y - py0) + ') e o jogador foi junto: ' + (Math.abs((player.x - pl.x) - dx0) < 1 && Math.abs(((player.y + player.h) - pl.y) - dy0) < 1));
+            });
+            resetGame(4); gameState = 'PLAYING'; bride.x = 300; bride.y = GROUND_Y - bride.h; player.x = 280; player.y = bride.y; update();
+            for (let i = 0; i < 1200 && gameState !== 'WIN'; i++) { update(); draw(); }
+            o3.push('final F4 (terno): estado=' + gameState + ' titulo=' + winTitle.textContent + ' proxima fase visivel=' + !btnNextPhase.classList.contains('hidden'));
             o3.join('\\n')`));
         process.exit(0);
     }, 2300);

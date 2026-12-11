@@ -57,8 +57,7 @@ LEVELS[2] = {
         { x: 7015, y: 350, w: 120, type: 'cloud' },
         { x: 7250, y: 330, w: 180, type: 'brick' },
         { x: 7650, y: 270, w: 200, type: 'brick' },
-        { x: 8000, y: 320, w: 160, type: 'brick' },
-        { x: 8300, y: 270, w: 180, type: 'brick' }
+        { x: 8000, y: 320, w: 160, type: 'brick' }
     ],
     items: [
         { type: 'bouquet', x: 2080, y: 145 },

@@ -2,6 +2,30 @@
  * MARRY ME - Atualização da partida: jogador, parceiro(a), itens, vilões, tiros e câmera.
  */
 
+// Plataformas que andam (campo move nos dados da fase): vão e voltam em seno.
+// Quem está em cima delas é levado junto, e as alianças delas também.
+function updateMovingPlatforms() {
+    platforms.forEach(p => {
+        if (!p.move) return;
+        const m = p.move;
+        const off = Math.sin(frameCount * m.speed + m.phase) * m.range;
+        const nx = m.axis === 'x' ? Math.round(p.baseX + off) : p.x;
+        const ny = m.axis === 'y' ? Math.round(p.baseY + off) : p.y;
+        const dx = nx - p.x;
+        const riding = player.grounded && Math.abs(player.y + player.h - p.y) < 2 &&
+            player.x + player.w > p.x && player.x < p.x + p.w;
+        p.x = nx;
+        p.y = ny;
+        if (riding) {
+            player.x += dx;
+            player.y = p.y - player.h;
+        }
+    });
+    rings.forEach(r => {
+        if (r.follow) { r.x = r.follow.x + r.ox; r.y = r.follow.y + r.oy; }
+    });
+}
+
 function update() {
     frameCount++;
     if (shakeTimer > 0) shakeTimer--;
@@ -20,6 +44,9 @@ function update() {
         return;
     }
     if (gameState !== 'PLAYING') return;
+
+    // --- 0. PLATAFORMAS QUE SE MOVEM ---
+    updateMovingPlatforms();
 
     // --- 1. JOGADOR ---
     const spd = player.speed * (player.power > 0 ? 1.25 : 1);
@@ -379,9 +406,9 @@ function update() {
             }
         });
 
-        if (p.x > bride.x && p.x < bride.x + bride.w && p.y > bride.y && p.y < bride.y + bride.h) {
+        if (!LEVELS[currentPhase].suit && p.x > bride.x && p.x < bride.x + bride.w && p.y > bride.y && p.y < bride.y + bride.h) {
             bride.vx = 1.2;
-            bride.speechText = 'OWNN! QUE FOFO!';
+            bride.speechText = player.gender === 'female' ? 'OWNN! QUE FOFA!' : 'OWNN! QUE FOFO!';
             bride.speechTimer = 110;
             bride.charmed = true;
             p.life = 0;

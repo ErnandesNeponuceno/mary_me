@@ -55,7 +55,8 @@ function draw() {
     });
 
     // Casal
-    drawPartner(ctx, bride, frameCount);
+    if (LEVELS[currentPhase].suit) drawSuitProp(ctx, bride.x + bride.w / 2, bride.y + bride.h, frameCount, player.gender);
+    else drawPartner(ctx, bride, frameCount);
     drawProposer(ctx, player, frameCount);
 
     // Caixinha de aliança brilhando durante o pedido
@@ -71,8 +72,14 @@ function draw() {
         const hx = (player.x + bride.x) / 2 + 19;
         const hy = bride.y - 54 - Math.sin(proposalTimer * 0.08) * 6;
         const pulse = 1 + Math.sin(proposalTimer * 0.2) * 0.1;
-        drawGlow(ctx, hx, hy, 70, '#ff8fb1', 0.6);
-        blit(ctx, heartSprite('red', 5), hx, hy + 24, false, pulse, pulse);
+        if (LEVELS[currentPhase].finale.worried) {
+            // preocupados: um "!?" tremendo sobre o casal
+            const shake = Math.sin(proposalTimer * 0.9) * 2;
+            drawOutlinedText(ctx, '!?', hx + shake, hy + 10, 34, '#ffd166', '#7a1020');
+        } else {
+            drawGlow(ctx, hx, hy, 70, '#ff8fb1', 0.6);
+            blit(ctx, heartSprite('red', 5), hx, hy + 24, false, pulse, pulse);
+        }
     }
 
     // Fala do pedido em balão, acima de quem está falando
@@ -99,7 +106,7 @@ function draw() {
             let bottom = headTop - 12;
             if (proposalTimer >= proposalYes()) bottom = speaker.y - 105; // acima do coração
             const isBride = speaker === bride;
-            drawSpeechBubble(ctx, line.text, typed, speaker.x + speaker.w / 2, bottom, {
+            drawSpeechBubble(ctx, lineText(line), typed, speaker.x + speaker.w / 2, bottom, {
                 name: line.who,
                 color: isBride ? '#e0527e' : '#2f7fc4',
                 frame: frameCount
@@ -116,7 +123,7 @@ function draw() {
 
     // Balão de fala do parceiro(a) enquanto corre
     if (gameState === 'PLAYING' && bride.speechTimer > 0 && bride.speechText) {
-        drawBubble(ctx, bride.speechText, bride.x + bride.w / 2, bride.y - 6);
+        drawBubble(ctx, bride.speechText, bride.x + bride.w / 2, bride.y - (LEVELS[currentPhase].suit ? 26 : 6));
     }
 
     ctx.restore();

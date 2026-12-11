@@ -3,7 +3,7 @@
  */
 
 function allGameImages() {
-    return [CLOUD_IMG, ...NUVEM_IMGS, SOL_IMG, LUA_IMG, BUQUE_IMG, IMPACT_IMG, BOTTLE_FLY_IMG, ...BOTTLE_BREAK_IMGS, ...CONVIDADO_IMGS, ...CAMERA_IMGS, ...ANEL_IMGS, ...CHEFE_IMGS, ...TIA_IMGS, ...BOLETO_IMGS,
+    return [CLOUD_IMG, ...NUVEM_IMGS, ...TERNO_IMGS.male, ...TERNO_IMGS.female, SOL_IMG, LUA_IMG, BUQUE_IMG, IMPACT_IMG, BOTTLE_FLY_IMG, ...BOTTLE_BREAK_IMGS, ...CONVIDADO_IMGS, ...CAMERA_IMGS, ...ANEL_IMGS, ...CHEFE_IMGS, ...TIA_IMGS, ...BOLETO_IMGS,
             ...CARTAO_IMGS, ...FIRE_IMGS,
             ...NOIVO_IMGS, ...JOG_IMGS, ...NOIVA2_IMGS, ...NOIVO2_IMGS, ...Object.values(VEG_IMGS)];
 }
@@ -36,6 +36,7 @@ async function preloadAssets(onProgress) {
     tasks.push(() => { for (let i = 0; i < FIRE_IMGS.length; i++) fireFrame(i); impactImage(); });
     tasks.push(() => { if (CLOUD_IMG.complete && CLOUD_IMG.naturalWidth) getCloudCanvas(150); });
     tasks.push(() => { sunImage(); moonImage(); });
+    tasks.push(() => { for (const g of ['male', 'female']) for (let i = 0; i < 2; i++) ternoImage(g, i); });
     if (SCN) {
         SCN.clouds.forEach(cl => tasks.push(() => nuvemImage(cl)));
         const seen = {};

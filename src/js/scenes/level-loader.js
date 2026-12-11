@@ -10,12 +10,12 @@ function groundTopAt(x) {
     return null;
 }
 
-// Cria a fase `phase` (1, 2 ou 3). Se omitida, recria a fase atual.
+// Cria a fase `phase` (1 a 4). Se omitida, recria a fase atual.
 function resetGame(phase) {
     if (phase !== undefined) currentPhase = phase;
     const L = LEVELS[currentPhase];
     sceneTheme = L.theme;
-    if (loveLabelEl) loveLabelEl.textContent = `FASE ${currentPhase} - DISTÂNCIA DO AMOR`;
+    if (loveLabelEl) loveLabelEl.textContent = `FASE ${currentPhase} - ${L.loveLabel || 'DISTÂNCIA DO AMOR'}`;
 
     cameraX = 0;
     frameCount = 0;
@@ -67,6 +67,8 @@ function resetGame(phase) {
 
     // Plataformas flutuantes: acompanham a descida do chão, mantendo a mesma altura de pulo
     const floatingPlats = L.plats.map(p => ({ ...p, y: p.y + DROP, h: 28 }));
+    // as que se movem guardam a posição de origem (ver updateMovingPlatforms em play.js)
+    floatingPlats.forEach(p => { if (p.move) { p.baseX = p.x; p.baseY = p.y; } });
     platforms.push(...floatingPlats);
 
     // Alianças (somam pontos)
@@ -74,7 +76,9 @@ function resetGame(phase) {
     floatingPlats.forEach(p => {
         const count = Math.floor(p.w / 45);
         for (let i = 0; i < count; i++) {
-            rings.push({ x: p.x + 25 + i * 42, y: p.y - 40, r: 13, collected: false, bobOffset: i * 0.5 });
+            const ring = { x: p.x + 25 + i * 42, y: p.y - 40, r: 13, collected: false, bobOffset: i * 0.5 };
+            if (p.move) { ring.follow = p; ring.ox = ring.x - p.x; ring.oy = ring.y - p.y; }   // acompanha a plataforma
+            rings.push(ring);
         }
     });
     for (let x = 500; x < LEVEL_LENGTH - 500; x += 480) {

@@ -73,6 +73,15 @@ O noivo procura fotógrafo, salão de festas e buffet.
 - **Convidado inconveniente:** substitui o chefe. Bebe, faz uma pausa de preparo e arremessa garrafas em arco raso na direção do jogador. O beijo quebra a garrafa.
 - **Arte:** tudo desenhado em código por enquanto (câmera, convidado e garrafa), para trocar por PNG depois.
 
+## Fase 4 (o grande dia)
+
+De manhã cedo, o noivo esqueceu de comprar o terno (gancho no final da fase 3).
+
+- **Cenário:** manhã cedo, céu azul claro com o sol baixo e um brilho dourado.
+- **Percurso:** o noivo corre sozinho e, no fim, um terno espera por ele no lugar do(a) parceiro(a) (`suit: true` nos dados da fase).
+- **Vilões:** os mesmos da fase 3, com o chefe no lugar da tia. O cartão atira 20% mais rápido (`cardCool`).
+- **Plataformas móveis:** o campo `move: { axis, range, speed, phase }` de uma plataforma a faz ir e voltar (`axis: 'x'`) ou subir e descer (`axis: 'y'`). Quem está em cima é levado junto, e as alianças dela também.
+
 ## Cena final
 
 Ao alcançar o seu amor, a câmera dá zoom e uma vinheta rosada fecha o foco no casal. Você se ajoelha com a caixinha de aliança, as falas aparecem em balões e, depois do "SIM!", a tela se enche de fogos, confete e corações, ao som da marcha nupcial. Aperte `Enter` para pular a cena.

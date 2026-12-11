@@ -13,7 +13,7 @@ LEVELS[3] = {
     win: {
         title: () => 'TUDO PRONTO!',
         icons: (couple) => { const h = coupleHeads(couple); return emojiImg(h[0]) + emojiImg('brinde') + emojiImg(h[1]); },
-        text: 'Fotógrafo, salão e buffet contratados! A festa vai ser perfeita.'
+        text: 'Fotógrafo, salão e buffet contratados! Mas você esqueceu de comprar o terno... e o grande dia começa amanhã cedo!'
     },
     resetMessage: 'Cuidado com os convidados inconvenientes, eles podem acabar com os seus planos!',
     ground: [
@@ -68,8 +68,7 @@ LEVELS[3] = {
         { x: 7190, y: 350, w: 120, type: 'cloud' },
         { x: 7470, y: 340, w: 180, type: 'brick' },
         { x: 7770, y: 270, w: 160, type: 'brick' },
-        { x: 8070, y: 300, w: 160, type: 'brick' },
-        { x: 8370, y: 340, w: 180, type: 'brick' }
+        { x: 8070, y: 300, w: 160, type: 'brick' }
     ],
     items: [
         // câmeras fotográficas (congelam os vilões)
@@ -79,7 +78,7 @@ LEVELS[3] = {
         { type: 'heart', x: 1410, y: 260 },
         { type: 'heart', x: 3540, y: 180 },
         { type: 'heart', x: 4785, y: 220 },
-        { type: 'heart', x: 8460, y: 260 }
+        { type: 'heart', x: 8460, y: 350 }
     ],
     enemies: [
         { x: 400,  minX: 320,  maxX: 740,  type: 'convidado' },
@@ -96,14 +95,15 @@ LEVELS[3] = {
         { x: 8320, minX: 8180, maxX: 8570, type: 'parente' }
     ],
 
-    // Final da fase: tudo fechado, é só esperar o grande dia
+    // Final da fase: tudo fechado... mas o terno foi esquecido! (final preocupado, sem comemoração)
     finale: {
         script: [
             { t: 120, who: 'VOCÊ', text: 'Fotógrafo, salão e buffet... tudo fechado!' },
-            { t: 280, who: 'VOCÊ', text: 'Agora é só esperar o grande dia?' },
-            { t: 450, who: 'AMOR', text: 'SIM! VAI SER PERFEITO!' }
+            { t: 280, who: 'AMOR', text: 'Que ótimo! E o seu terno, amor?' },
+            { t: 430, who: 'VOCÊ', text: 'TERNO?! EU ESQUECI DE COMPRAR O TERNO!' }
         ],
         kneel: false,
-        title: () => 'TUDO RESERVADO!'
+        worried: true,
+        title: () => 'E O TERNO?!'
     }
 };

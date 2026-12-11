@@ -41,7 +41,7 @@ function updateCardShooter(e) {
             enemyShots.push({ x: cx + dir * (e.w / 2 + 4), y: e.y + e.h * 0.45, vx: dir * 4.4, life: 220 });
             spawnParticles(cx + dir * (e.w / 2), e.y + e.h * 0.45, '#ffb347', 6, 'burst');
             playSound('fire');
-            e.cool = 145;
+            e.cool = LEVELS[currentPhase].cardCool || 145;   // fase 4: 20% mais rápido
         }
         return;
     }
