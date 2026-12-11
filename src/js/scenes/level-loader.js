@@ -66,7 +66,7 @@ function resetGame(phase) {
     });
 
     // Plataformas flutuantes: acompanham a descida do chão, mantendo a mesma altura de pulo
-    const floatingPlats = L.plats.map(p => ({ ...p, y: p.y + DROP, h: 28 }));
+    const floatingPlats = L.plats.map(p => ({ ...p, y: p.y + DROP, h: p.h || 28 }));   // h próprio: bloco de terra flutuante
     // as que se movem guardam a posição de origem (ver updateMovingPlatforms em play.js)
     floatingPlats.forEach(p => { if (p.move) { p.baseX = p.x; p.baseY = p.y; } });
     platforms.push(...floatingPlats);
@@ -74,6 +74,7 @@ function resetGame(phase) {
     // Alianças (somam pontos)
     rings = [];
     floatingPlats.forEach(p => {
+        if (p.type === 'block') return;   // sem alianças dentro/em cima do bloco (a plataforma de cima já tem)
         const count = Math.floor(p.w / 45);
         for (let i = 0; i < count; i++) {
             const ring = { x: p.x + 25 + i * 42, y: p.y - 40, r: 13, collected: false, bobOffset: i * 0.5 };
@@ -83,7 +84,8 @@ function resetGame(phase) {
     });
     for (let x = 500; x < LEVEL_LENGTH - 500; x += 480) {
         const gy = groundTopAt(x);
-        if (gy !== null) rings.push({ x, y: gy - 38, r: 13, collected: false, bobOffset: x * 0.01 });
+        const inBlock = platforms.some(p => p.type === 'block' && x > p.x - 12 && x < p.x + p.w + 12);
+        if (gy !== null && !inBlock) rings.push({ x, y: gy - 38, r: 13, collected: false, bobOffset: x * 0.01 });
     }
 
     // Itens especiais: buquês (poder) e corações (vida extra)
@@ -93,7 +95,8 @@ function resetGame(phase) {
     enemies = [];
     L.enemies.forEach((spot, idx) => {
         const def = ENEMY_DEFS[spot.type];
-        const gy = groundTopAt(spot.x) ?? GROUND_Y;
+        // platY: o vilão fica em cima de uma plataforma (y dos dados da fase); senão, no chão
+        const gy = spot.platY !== undefined ? spot.platY + DROP : (groundTopAt(spot.x) ?? GROUND_Y);
         enemies.push({
             id: idx, type: spot.type, groundY: gy,
             x: spot.x, y: gy - def.h, w: def.w, h: def.h,

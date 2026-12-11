@@ -122,7 +122,7 @@ function draw() {
     popups.forEach(pp => drawPopup(ctx, pp));
 
     // Balão de fala do parceiro(a) enquanto corre
-    if (gameState === 'PLAYING' && bride.speechTimer > 0 && bride.speechText) {
+    if (gameState === 'PLAYING' && bride.speechTimer > 0 && bride.speechText && !LEVELS[currentPhase].suit) {
         drawBubble(ctx, bride.speechText, bride.x + bride.w / 2, bride.y - (LEVELS[currentPhase].suit ? 26 : 6));
     }
 

@@ -81,6 +81,7 @@ De manhã cedo, o noivo esqueceu de comprar o terno (gancho no final da fase 3).
 - **Percurso:** o noivo corre sozinho e, no fim, um terno espera por ele no lugar do(a) parceiro(a) (`suit: true` nos dados da fase).
 - **Vilões:** os mesmos da fase 3, com o chefe no lugar da tia. O cartão atira 20% mais rápido (`cardCool`).
 - **Plataformas móveis:** o campo `move: { axis, range, speed, phase }` de uma plataforma a faz ir e voltar (`axis: 'x'`) ou subir e descer (`axis: 'y'`). Quem está em cima é levado junto, e as alianças dela também.
+- **Bloco flutuante e vilão em plataforma:** uma plataforma com `type: 'block'` é um bloco de terra solto no ar (com `h` próprio). O campo `platY` de um vilão o coloca em cima de uma plataforma. O final da fase 4 usa os dois, com vãos pequenos demais para o jogador passar.
 
 ## Cena final
 

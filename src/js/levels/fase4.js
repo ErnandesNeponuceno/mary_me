@@ -13,7 +13,7 @@ LEVELS[4] = {
     name: 'FASE 4', seed: 2029, theme: 'morning', brideMode: 'wait', suit: true,
     cardCool: 116,
     loveLabel: 'DISTÂNCIA ATÉ O TERNO',
-    waitText: 'SEU TERNO ESTÁ AQUI!',
+    waitText: '',   // o terno não fala: sem balão
     win: {
         title: () => 'AGORA SIM, É HOJE!',
         icons: (couple) => { const h = coupleHeads(couple); return emojiImg(h[0]) + emojiImg('anel') + emojiImg(h[1]) + emojiImg('coracao'); },
@@ -37,9 +37,7 @@ LEVELS[4] = {
         { start: 6420, end: 6960, lift: 0 },
         { start: 6960, end: 7260, lift: 64 },
         // buraco de 260 px (1 nuvem)
-        { start: 7520, end: 8060, lift: 0 },
-        { start: 8060, end: 8300, lift: 48 },
-        { start: 8300, end: LEVEL_LENGTH + 600, lift: 0 }
+        { start: 7520, end: LEVEL_LENGTH + 600, lift: 0 }
     ],
     plats: [
         { x: 300, y: 340, w: 160, type: 'brick' },
@@ -70,7 +68,12 @@ LEVELS[4] = {
         { x: 7330, y: 205, w: 120, type: 'cloud', move: { axis: 'y', range: 40, speed: 0.028, phase: 1.8 } },
         { x: 7610, y: 340, w: 180, type: 'brick' },
         { x: 7910, y: 270, w: 160, type: 'brick' },
-        { x: 8210, y: 300, w: 160, type: 'brick', move: { axis: 'x', range: 60, speed: 0.02, phase: 2.2 } }
+        // bloco de terra flutuando (vão de 28 px até o chão, pequeno demais para passar) e, sobre ele,
+        // uma plataforma com vão de 28 px. O jogador só passa por cima.
+        { x: 8100, y: 314, w: 300, h: 118, type: 'block' },
+        { x: 8160, y: 258, w: 230, type: 'brick' },
+        // degrau do outro lado, também flutuando (o vão sob o bloco continua por baixo dele): permite voltar para cima
+        { x: 8400, y: 370, w: 100, h: 62, type: 'block' }
     ],
     items: [
         { type: 'camera', x: 1930, y: 165 },
@@ -94,7 +97,7 @@ LEVELS[4] = {
         { x: 5560, minX: 5380, maxX: 5840, type: 'convidado' },
         { x: 6610, minX: 6440, maxX: 6940, type: 'cartao' },
         { x: 7760, minX: 7540, maxX: 8040, type: 'convidado' },
-        { x: 8460, minX: 8320, maxX: 8600, type: 'chefe' }
+        { x: 8200, minX: 8170, maxX: 8380, type: 'chefe', platY: 258 }   // em cima da última plataforma
     ],
 
     // Final da fase: o terno esperando por ele

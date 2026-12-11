@@ -217,18 +217,27 @@ function ternoImage(gender, i) {
     return TERNO_CACHE[key];
 }
 
+// Aura de brilho em volta do terno: um halo largo e dourado e um núcleo claro, pulsando
+const SUIT_AURA = { outer: 130, inner: 80 };   // raios em pixels
+
+function drawSuitAura(c, cx, bottom, frame) {
+    const pulse = Math.sin(frame * 0.1);
+    drawGlow(c, cx, bottom - 40, SUIT_AURA.outer, '#ffe9a0', 0.44 + pulse * 0.1);
+    drawGlow(c, cx, bottom - 40, SUIT_AURA.inner, '#ffffff', 0.56 + pulse * 0.12);
+}
+
 // Terno que espera quem corre no fim da fase 4 (o do noivo ou o branco da noiva).
 // Se a imagem não carregar, usa o desenho por código abaixo.
 function drawSuitProp(c, cx, bottom, frame, gender) {
     const img = ternoImage(gender, Math.floor(frame / 30) % 2);
     if (img) {
-        drawGlow(c, cx, bottom - 40, 50, '#fff3b8', 0.5 + Math.sin(frame * 0.1) * 0.15);
+        drawSuitAura(c, cx, bottom, frame);
         blit(c, img, cx, bottom, false);
         return;
     }
     const NAVY = '#2f3b73', NAVYL = '#4a5aa0', GREY = '#8a8f9c';
     const ob = (x, y, w, h, col) => { rect(c, x - 2, y - 2, w + 4, h + 4, OUTLINE); rect(c, x, y, w, h, col); };
-    drawGlow(c, cx, bottom - 40, 50, '#fff3b8', 0.5 + Math.sin(frame * 0.1) * 0.15);
+    drawSuitAura(c, cx, bottom, frame);
     c.save();
     c.translate(Math.round(cx), Math.round(bottom));
     ob(-14, -4, 28, 4, GREY);                 // base do suporte

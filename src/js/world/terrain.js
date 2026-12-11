@@ -244,8 +244,20 @@ function drawCloudPlatform(c, p, frame) {
     if (tw === 0) drawStar(c, x + 20 + (hash(x) % (w - 40)), y - 2, 3, '#fff3b8');
 }
 
+// Bloco de terra flutuante: o mesmo visual do chão (grama, pedra, terra), com borda de baixo irregular
+function drawBlock(c, p, camX) {
+    drawGround(c, p, camX);
+    const y = p.y + p.h;
+    rect(c, p.x, y - 5, p.w, 5, '#4a2c18');
+    for (let x = p.x + 4; x < p.x + p.w - 10; x += 22) {
+        const h = hash(x);
+        rect(c, x, y, 12 + (h % 6), 2 + (h >> 3) % 4, '#4a2c18');
+    }
+}
+
 function drawPlatform(c, p, camX, frame) {
     if (p.type === 'ground') drawGround(c, p, camX);
+    else if (p.type === 'block') drawBlock(c, p, camX);
     else if (p.type === 'cloud') drawCloudPlatform(c, p, frame);
     else drawBrickPlatform(c, p);
 }
